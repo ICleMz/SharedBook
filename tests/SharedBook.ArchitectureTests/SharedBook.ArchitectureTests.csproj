@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\SharedBook.Domain\SharedBook.Domain.csproj" />
+    <ProjectReference Include="..\..\src\SharedBook.Application\SharedBook.Application.csproj" />
+    <ProjectReference Include="..\..\src\SharedBook.Infrastructure\SharedBook.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\SharedBook.Api\SharedBook.Api.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,11 @@
+{
+  "solution": {
+    "path": "SharedBook.slnx",
+    "projects": [
+      "tests\\SharedBook.Domain.Tests\\SharedBook.Domain.Tests.csproj",
+      "tests\\SharedBook.Application.Tests\\SharedBook.Application.Tests.csproj",
+      "tests\\SharedBook.Api.IntegrationTests\\SharedBook.Api.IntegrationTests.csproj",
+      "tests\\SharedBook.ArchitectureTests\\SharedBook.ArchitectureTests.csproj"
+    ]
+  }
+}

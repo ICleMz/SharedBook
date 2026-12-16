@@ -1,0 +1,11 @@
+<Shell
+    x:Class="SharedBook.Mobile.AppShell"
+    xmlns:local="clr-namespace:SharedBook.Mobile"
+    Title="SharedBook.Mobile">
+
+    <ShellContent
+        Title="Home"
+        ContentTemplate="{DataTemplate local:MainPage}"
+        Route="MainPage" />
+
+</Shell>

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SharedBook.Application\SharedBook.Application.csproj" />
+    <ProjectReference Include="..\SharedBook.Infrastructure\SharedBook.Infrastructure.csproj" />
+    <ProjectReference Include="..\SharedBook.Contracts\SharedBook.Contracts.csproj" />
+    <ProjectReference Include="..\SharedBook.ServiceDefaults\SharedBook.ServiceDefaults.csproj" />
+  </ItemGroup>
+
+</Project>

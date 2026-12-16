@@ -1,0 +1,54 @@
+# SharedBook
+
+Lire chacun à son rythme, et retrouver les réactions de ses amis au bon chapitre.
+
+Chacun lit un livre quand il veut (papier, liseuse ou audio) et laisse des réactions (emoji, texte, vocal) au chapitre où il en est. Quand un ami termine ce chapitre, il découvre ce que les autres ont ressenti au même moment de l'histoire, même s'ils l'ont lu des mois plus tôt.
+
+> Projet en cours de construction.
+
+## Documentation
+
+- [Vision produit](docs/vision.md) : le concept, les principes et le périmètre.
+- [Architecture technique](docs/architecture.md) : les choix techniques et leurs raisons.
+
+## Stack
+
+- **.NET 11** et **C#**
+- **.NET MAUI** pour l'app mobile (iPhone en priorité)
+- **ASP.NET Core** et **Clean Architecture** pour l'API
+- **SQL Server** et **Entity Framework Core**
+- **Aspire** pour le développement local
+- **xUnit** pour les tests
+
+## Structure
+
+```
+src/
+  SharedBook.Domain/           entités et règles métier
+  SharedBook.Application/      cas d'usage
+  SharedBook.Infrastructure/   base de données, stockage, services externes
+  SharedBook.Api/              API HTTP
+  SharedBook.Contracts/        objets partagés entre l'API et l'app
+  SharedBook.Mobile/           app .NET MAUI
+  SharedBook.AppHost/          Aspire : lancement local
+  SharedBook.ServiceDefaults/  Aspire : logs, santé, configuration commune
+tests/
+  SharedBook.Domain.Tests/
+  SharedBook.Application.Tests/
+  SharedBook.Api.IntegrationTests/
+  SharedBook.ArchitectureTests/
+```
+
+## Lancer le projet
+
+Prérequis : SDK .NET 11, charge de travail .NET MAUI, Docker Desktop.
+
+```bash
+# Lancer l'API et le tableau de bord Aspire
+dotnet run --project src/SharedBook.AppHost
+
+# Lancer les tests
+dotnet test --solution SharedBook.Tests.slnf
+```
+
+Les tests passent par le filtre `SharedBook.Tests.slnf`, qui ne contient que les projets de tests : lancé sur toute la solution, `dotnet test` essaierait aussi de démarrer l'app mobile sur un appareil.

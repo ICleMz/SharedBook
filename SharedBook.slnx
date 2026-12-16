@@ -1,0 +1,32 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path=".gitignore" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="README.md" />
+    <File Path="SharedBook.Tests.slnf" />
+  </Folder>
+  <Folder Name="/docs/">
+    <File Path="docs/architecture.md" />
+    <File Path="docs/vision.md" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/SharedBook.Domain/SharedBook.Domain.csproj" />
+    <Project Path="src/SharedBook.Application/SharedBook.Application.csproj" />
+    <Project Path="src/SharedBook.Infrastructure/SharedBook.Infrastructure.csproj" />
+    <Project Path="src/SharedBook.Api/SharedBook.Api.csproj" />
+    <Project Path="src/SharedBook.Contracts/SharedBook.Contracts.csproj" />
+    <Project Path="src/SharedBook.Mobile/SharedBook.Mobile.csproj" />
+    <Project Path="src/SharedBook.AppHost/SharedBook.AppHost.csproj" />
+    <Project Path="src/SharedBook.ServiceDefaults/SharedBook.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <File Path="tests/Directory.Build.props" />
+    <Project Path="tests/SharedBook.Domain.Tests/SharedBook.Domain.Tests.csproj" />
+    <Project Path="tests/SharedBook.Application.Tests/SharedBook.Application.Tests.csproj" />
+    <Project Path="tests/SharedBook.Api.IntegrationTests/SharedBook.Api.IntegrationTests.csproj" />
+    <Project Path="tests/SharedBook.ArchitectureTests/SharedBook.ArchitectureTests.csproj" />
+  </Folder>
+</Solution>

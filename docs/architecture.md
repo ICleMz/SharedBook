@@ -1,0 +1,180 @@
+# SharedBook : architecture technique
+
+> Décisions prises en décembre 2026. Ce document décrit le **comment**. Le **quoi** et le **pourquoi** sont dans [vision.md](vision.md).
+
+## Vue d'ensemble
+
+```
+              App iPhone (.NET MAUI)
+                      │  HTTPS / JSON
+                      ▼
+        API ASP.NET Core (.NET 11) ───── Google (vérifie la connexion)
+           │                │        └─── Google Books / Open Library
+           ▼                ▼
+       SQL Server      Azure Blob Storage
+    (comptes, livres,    (les vocaux)
+     réactions…)
+```
+
+Tout est en C#, de l'app au serveur : l'app et l'API partagent les mêmes objets d'échange (projet `SharedBook.Contracts`).
+
+## Choix techniques
+
+| Sujet | Choix | Pourquoi |
+|---|---|---|
+| Langage et plateforme | C# sur **.NET 11** | Sortie en novembre 2026, maintenue jusqu'au 14 novembre 2028 (les versions STS sont supportées 24 mois depuis 2025). C'est la version installée par Visual Studio 2026. |
+| App mobile | **.NET MAUI**, modèle MVVM avec CommunityToolkit.Mvvm | Standard Microsoft pour le mobile en C#, successeur de Xamarin, le plus documenté. |
+| Serveur | **API ASP.NET Core**, un seul service (monolithe) | Des microservices n'apporteraient que de la complexité. |
+| Organisation du serveur | **Clean Architecture** : Domain, Application, Infrastructure, Api | Les règles métier sont isolées et testables sans base ni HTTP. |
+| Base de données | **SQL Server** avec **Entity Framework Core** | Référence des stacks Microsoft, déjà installé. EF Core est imposé. |
+| Vocaux | **Azure Blob Storage** (émulateur Azurite en local) | Les fichiers ne vont pas en base. Stockage peu cher, intégré à l'écosystème. |
+| Connexion | **Google**, puis jetons propres à l'API | Le reste de l'app ne dépend pas de Google. Ajouter Apple ou un compte email revient à ajouter un fournisseur. |
+| Catalogue de livres | **Google Books**, **Open Library** en secours | Bonne couverture des livres français. Les deux derrière une interface commune. |
+| Développement local | **Aspire** | Lance l'API, SQL Server et Azurite en une commande, avec un tableau de bord des logs. |
+| Tests | **xUnit**, **Testcontainers**, tests d'architecture | Voir la section Tests. |
+| Intégration continue | **GitHub Actions** | Compilation et tests à chaque envoi. Machines macOS gratuites pour un dépôt public. |
+| Hébergement | **Azure**, quand la V1 sera prête | Voir la section Hébergement. |
+
+**Bibliothèques volontairement écartées :**
+- **MediatR** est devenu payant pour les entreprises en 2025. On écrit nos propres petits gestionnaires de cas d'usage : c'est simple et ça montre qu'on comprend le principe.
+- **FluentAssertions** est lui aussi devenu payant (version 8). On utilisera les assertions de xUnit, ou Shouldly si besoin.
+
+## Le serveur
+
+### Les couches
+
+```
+        Api  ───────────►  Application  ───────────►  Domain
+         │                     ▲                        ▲
+         └──► Infrastructure ──┴────────────────────────┘
+```
+
+- **Domain** : les entités (`User`, `Book`, `Reading`, `Reaction`, `Friendship`) et leurs règles. Aucune dépendance externe : ni EF Core, ni ASP.NET.
+- **Application** : les cas d'usage (« terminer un chapitre », « publier une réaction », « ajouter un ami »), rangés par fonctionnalité. Elle définit les interfaces dont elle a besoin (dépôt de données, stockage de fichiers, catalogue de livres) sans les implémenter.
+- **Infrastructure** : les implémentations concrètes de ces interfaces (EF Core et SQL Server, Azure Blob Storage, Google, Google Books, Open Library).
+- **Api** : les points d'entrée HTTP. Ils restent minces et ne font qu'appeler la couche Application. C'est aussi là qu'on assemble le tout (injection de dépendances).
+
+**La règle d'or :** les dépendances pointent vers Domain, jamais l'inverse. Des tests d'architecture le vérifient automatiquement.
+
+### La règle de visibilité
+
+C'est le cœur métier, elle vit dans Domain :
+
+> Je vois une réaction si son auteur m'y a donné accès **ET** si j'ai terminé le chapitre où elle est placée.
+
+Pour un livre donné, les réactions visibles sont celles :
+- placées à un chapitre **inférieur ou égal** au dernier chapitre que j'ai terminé ;
+- **et** dont je suis l'auteur, ou dont la visibilité est « Mes amis » et dont l'auteur est mon ami.
+
+La règle est testée unitairement dans Domain. Elle est traduite en requête SQL par EF Core dans Infrastructure, pour ne pas charger toutes les réactions en mémoire.
+
+## L'app mobile
+
+- **MVVM** avec CommunityToolkit.Mvvm : les écrans (vues) sont séparés de leur logique (view models), qui est testable.
+- **Appels à l'API** via un client HTTP typé qui réutilise les objets de `SharedBook.Contracts`.
+- **Vocaux hors ligne** : un vocal enregistré sans réseau est gardé sur le téléphone (base SQLite locale) et envoyé dès que la connexion revient. Il ne doit jamais être perdu.
+- **Scan du code-barres** pour ajouter un livre par son ISBN.
+
+## Les flux principaux
+
+### Connexion
+
+1. L'app demande à Google de connecter l'utilisateur et reçoit un jeton d'identité Google.
+2. Elle l'envoie à l'API, qui le vérifie auprès de Google.
+3. L'API crée ou retrouve le compte, puis délivre **ses propres jetons** : un jeton d'accès de courte durée et un jeton de rafraîchissement.
+
+Un compte peut être relié à plusieurs fournisseurs (Google aujourd'hui, Apple demain). Apple exige « Se connecter avec Apple » pour publier sur l'App Store dès qu'une app propose la connexion Google : ce sera à ajouter avant la publication.
+
+### Publier un vocal
+
+1. L'app demande à l'API l'autorisation d'envoyer un vocal.
+2. L'API crée la réaction (en attente) et renvoie une **adresse d'envoi temporaire** vers Azure Blob Storage.
+3. L'app envoie le fichier **directement au stockage**, sans passer par l'API.
+4. L'app confirme l'envoi, et la réaction devient visible.
+
+Format AAC (fichier `.m4a`), **3 minutes maximum**, soit 1 à 2 Mo par vocal.
+
+### Terminer un chapitre
+
+1. L'app signale à l'API que le chapitre N est terminé.
+2. L'API met à jour la position de la lecture.
+3. L'app récupère les réactions du chapitre N visibles pour l'utilisateur : c'est le moment magique.
+
+## Tests
+
+| Niveau | Ce qu'on teste | Outils |
+|---|---|---|
+| Unitaires | Les règles de Domain (visibilité, progression de lecture…) et les cas d'usage d'Application | xUnit |
+| Intégration | L'API de bout en bout, avec une vraie base SQL Server lancée dans Docker | xUnit, Testcontainers |
+| Architecture | Le respect des dépendances entre couches | NetArchTest ou ArchUnitNET (à choisir) |
+
+## Tester sur iPhone sans Mac
+
+Apple impose ses outils (Xcode, sur macOS) pour compiler une app iPhone, même en C#. Sans Mac :
+
+- **Hot Restart** (déployer depuis Windows sur un iPhone branché en USB) **n'est plus pris en charge dans Visual Studio 2026**. Il reste dans Visual Studio 2022, qui ne gère pas les versions récentes de .NET. Ce n'est donc pas une option pour nous.
+- **La solution retenue :**
+  1. Au quotidien, on développe et on teste sur **l'émulateur Android** et en **app Windows**, grâce au côté multiplateforme de MAUI.
+  2. La CI compile l'app iOS sur une **machine macOS de GitHub Actions** à chaque envoi, pour détecter tôt les problèmes propres à iOS.
+  3. Quand la V1 est prête, la CI envoie l'app sur **TestFlight**, et on l'installe sur les iPhone.
+- **Le programme Apple Developer (99 € par an) devient obligatoire à l'étape 3**, pas avant. TestFlight et la publication en dépendent.
+
+Alternative si besoin : louer un Mac dans le cloud ou emprunter un Mac, et le relier à Visual Studio (« Pair to Mac »).
+
+## Hébergement (plus tard)
+
+Azure est cohérent avec la stack, et ses offres gratuites couvrent largement une app de cette taille :
+
+| Service | Usage | Coût attendu |
+|---|---|---|
+| Azure Container Apps | L'API | Gratuit en dessous de 180 000 vCPU-secondes, 360 000 Gio-secondes et 2 millions de requêtes par mois |
+| Azure SQL Database (offre gratuite) | La base | Gratuit dans la limite d'un quota mensuel, renouvelé chaque mois, sans limite de durée |
+| Azure Blob Storage | Les vocaux | Quelques centimes par mois |
+
+Précautions :
+- régler la base gratuite pour qu'elle **se mette en pause** une fois le quota atteint, plutôt que de facturer ;
+- mettre une **alerte de budget** (par exemple à 5 €) sur l'abonnement ;
+- garder Azure derrière les interfaces d'Application : on peut changer d'hébergeur sans toucher au métier.
+
+Aspire sait déployer l'ensemble sur Azure Container Apps.
+
+## Environnement de développement
+
+| Élément | État |
+|---|---|
+| SDK .NET 11 | Installé (11.0.101) |
+| Visual Studio 2026 Community | Installé : c'est lui qu'on utilise, car il gère .NET 11 |
+| Charge de travail .NET MAUI | Installée (Android, iOS, Windows) |
+| SDK Android | Installé (Android 36 et 37). Émulateur à créer via **Outils > Android > Gestionnaire d'appareils Android** |
+| Docker Desktop | Installé (29.10), nécessaire pour Aspire et Testcontainers |
+| SQL Server local | Installé. Pour le dépôt et les tests, SQL Server tourne dans Docker, afin que n'importe qui puisse cloner et lancer le projet. L'instance locale reste utilisable. |
+
+## Structure du dépôt
+
+```
+SharedBook/
+├── docs/
+├── src/
+│   ├── SharedBook.Domain/
+│   ├── SharedBook.Application/
+│   ├── SharedBook.Infrastructure/
+│   ├── SharedBook.Api/
+│   ├── SharedBook.Contracts/        objets partagés entre l'API et l'app
+│   ├── SharedBook.Mobile/           l'app .NET MAUI
+│   ├── SharedBook.AppHost/          Aspire : lancement local
+│   └── SharedBook.ServiceDefaults/  Aspire : logs, santé, configuration commune
+└── tests/
+    ├── SharedBook.Domain.Tests/
+    ├── SharedBook.Application.Tests/
+    ├── SharedBook.Api.IntegrationTests/
+    └── SharedBook.ArchitectureTests/
+```
+
+Le code est écrit en anglais.
+
+## À décider plus tard
+
+- La bibliothèque de tests d'architecture (NetArchTest ou ArchUnitNET).
+- Le client HTTP de l'app : écrit à la main, Refit, ou généré depuis la description OpenAPI de l'API.
+- La **langue des réactions** (idée pour trier les réactions publiques) : pas de colonne prévue maintenant. Avec EF Core, l'ajouter plus tard est une simple migration.
+- La découpe de ce document en fiches de décision (ADR), une par choix important, pour le README GitHub.
