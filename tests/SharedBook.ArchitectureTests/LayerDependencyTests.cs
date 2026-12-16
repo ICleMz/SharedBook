@@ -26,6 +26,10 @@ public sealed class LayerDependencyTests
 
         // L'Infrastructure ne connaît pas le HTTP.
         { "SharedBook.Infrastructure", "SharedBook.Api" },
+
+        // Les objets d'échange sont partagés avec l'app : ils ne doivent rien embarquer du serveur.
+        { "SharedBook.Contracts", "SharedBook.Domain" },
+        { "SharedBook.Contracts", "SharedBook.Application" },
     };
 
     [Theory]

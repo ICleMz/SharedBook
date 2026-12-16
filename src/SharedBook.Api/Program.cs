@@ -35,6 +35,9 @@ builder.Services.AddAuthorizationBuilder()
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApplicationExceptionHandler>();
 
+// Le champ « type » des contenus de réaction est accepté où qu'il soit dans le JSON, pas seulement en premier.
+builder.Services.ConfigureHttpJsonOptions(json => json.SerializerOptions.AllowOutOfOrderMetadataProperties = true);
+
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
@@ -59,5 +62,7 @@ app.MapDefaultEndpoints();
 
 app.MapAuthenticationEndpoints();
 app.MapUserEndpoints();
+app.MapReadingEndpoints();
+app.MapReactionEndpoints();
 
 await app.RunAsync();

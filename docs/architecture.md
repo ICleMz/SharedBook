@@ -83,6 +83,27 @@ Tout est en C#, de l'app au serveur : l'app et l'API partagent les mêmes objets
 | Terminer le livre | `FinishBookHandler` |
 | Publier une réaction | `PostReactionHandler` (sans visibilité précisée, celle choisie par défaut par l'auteur) |
 | Voir les réactions d'un chapitre | `GetChapterReactionsHandler` |
+| Voir où j'en suis dans un livre | `GetReadingHandler` |
+
+### Les routes de l'API
+
+Toutes exigent un utilisateur connecté, sauf la connexion et les contrôles de santé. L'utilisateur est celui du jeton : aucune route ne prend d'identifiant d'utilisateur, on ne peut donc pas agir au nom de quelqu'un d'autre.
+
+| Route | Rôle |
+|---|---|
+| `POST /auth/google`, `POST /auth/refresh`, `POST /auth/sign-out` | Connexion (voir plus bas) |
+| `GET /me` | Mon profil |
+| `POST /books/{bookId}/reading` | Commencer un livre (201) |
+| `GET /books/{bookId}/reading` | Où j'en suis dans ce livre |
+| `POST /books/{bookId}/reading/finished-chapters` | Terminer un chapitre : `{ "chapter": 4 }` |
+| `POST /books/{bookId}/reading/finish` | Terminer le livre |
+| `POST /books/{bookId}/chapters/{chapter}/reactions` | Publier une réaction (201) |
+| `GET /books/{bookId}/chapters/{chapter}/reactions` | Les réactions que je peux voir, de la plus ancienne à la plus récente |
+
+- **Les objets d'échange** vivent dans `SharedBook.Contracts`, partagé avec l'app. Ils ne dépendent ni du Domain ni de l'Application (un test d'architecture le vérifie) : l'app installée sur les téléphones ne casse pas quand le Domain évolue.
+- **Le JSON est lisible** : les énumérations s'écrivent en mots (`"friends"`, `"love"`), et le contenu d'une réaction porte son type : `{ "type": "emotion", "emotion": "love" }` ou `{ "type": "text", "text": "…" }`.
+- **Les endpoints restent minces** : ils traduisent la requête en commande, appellent le gestionnaire, puis traduisent le résultat. Aucune règle métier dans l'API.
+- **Les vocaux** ne sont pas encore exposés : ils arriveront avec le stockage des fichiers audio.
 
 ### La règle de visibilité
 
@@ -157,9 +178,9 @@ Format AAC (fichier `.m4a`), **3 minutes maximum**, soit 1 à 2 Mo par vocal.
 
 ### Terminer un chapitre
 
-1. L'app signale à l'API que le chapitre N est terminé.
+1. L'app signale à l'API que le chapitre N est terminé (`POST /books/{bookId}/reading/finished-chapters`).
 2. L'API met à jour la position de la lecture.
-3. L'app récupère les réactions du chapitre N visibles pour l'utilisateur : c'est le moment magique.
+3. L'app récupère les réactions du chapitre N visibles pour l'utilisateur (`GET /books/{bookId}/chapters/{N}/reactions`) : c'est le moment magique.
 
 ## Tests
 

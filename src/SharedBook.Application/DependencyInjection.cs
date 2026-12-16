@@ -23,6 +23,7 @@ public static class DependencyInjection
         services.AddScoped<GetCurrentUserHandler>();
 
         services.AddScoped<StartReadingHandler>();
+        services.AddScoped<GetReadingHandler>();
         services.AddScoped<FinishChapterHandler>();
         services.AddScoped<FinishBookHandler>();
         services.AddScoped<PostReactionHandler>();
