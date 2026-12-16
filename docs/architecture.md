@@ -78,6 +78,10 @@ Tout est en C#, de l'app au serveur : l'app et l'API partagent les mêmes objets
 | Prolonger la session | `RefreshSessionHandler` |
 | Se déconnecter | `SignOutHandler` |
 | Voir son profil | `GetCurrentUserHandler` |
+| Demander quelqu'un en ami (par son code) | `SendFriendRequestHandler` |
+| Accepter une demande d'ami | `AcceptFriendRequestHandler` |
+| Refuser, annuler ou retirer un ami | `RemoveFriendHandler` |
+| Voir ses amis et ses demandes | `GetFriendsHandler` |
 | Commencer un livre | `StartReadingHandler` |
 | Terminer un chapitre | `FinishChapterHandler` |
 | Terminer le livre | `FinishBookHandler` |
@@ -95,7 +99,11 @@ Toutes exigent un utilisateur connecté, sauf la connexion et les contrôles de 
 | Route | Rôle |
 |---|---|
 | `POST /auth/google`, `POST /auth/refresh`, `POST /auth/sign-out` | Connexion (voir plus bas) |
-| `GET /me` | Mon profil |
+| `GET /me` | Mon profil, avec mon code ami |
+| `GET /friends` | Mes amis, les demandes reçues et envoyées |
+| `POST /friends/requests` | Demander quelqu'un en ami avec son code : `{ "friendCode": "K7QM-4XPA" }` (201, ou 200 s'il avait déjà demandé : vous êtes amis) |
+| `POST /friends/requests/{userId}/accept` | Accepter la demande de cette personne |
+| `DELETE /friends/{userId}` | Refuser sa demande, annuler la mienne, ou retirer cet ami |
 | `GET /books/search?q=…` | Chercher un livre dans les catalogues publics |
 | `POST /books` | Ajouter un livre par son ISBN : `{ "isbn": "978-2-07-036002-4" }` (201, ou 200 s'il était déjà là) |
 | `GET /books/{bookId}` | La fiche d'un livre |
@@ -145,7 +153,8 @@ SQL Server, avec Entity Framework Core. Tout le mapping vit dans `SharedBook.Inf
 | Auteurs d'un livre | Une colonne JSON (`["Albert Camus"]`), gérée nativement par EF Core |
 | Contenu d'une réaction | Une colonne JSON (`{"type":"emotion","emotion":"Shock"}`). EF Core ne sait pas répartir une hiérarchie d'objets valeur sur plusieurs colonnes ; le JSON garde le Domain intact, et SQL Server sait le lire si besoin (pour compter les émotions, par exemple) |
 | Relations | Des clés étrangères sans propriété de navigation (le Domain ne référence que des identifiants), en `Restrict` : rien n'est supprimé en cascade |
-| Contraintes | Une lecture par utilisateur et par livre, une seule demande d'ami de A vers B, pas d'amitié avec soi-même |
+| Contraintes | Une lecture par utilisateur et par livre, une seule demande d'ami de A vers B, pas d'amitié avec soi-même, un code ami unique par utilisateur |
+| Code ami | `char(9)` (« K7QM-4XPA »). 8 caractères tirés par un générateur cryptographique, dans un alphabet sans caractères ambigus (ni 0/O, ni 1/I/L) : plus de 800 milliards de codes possibles |
 
 **Les migrations** décrivent l'évolution du schéma, étape par étape. Elles sont générées par l'outil `dotnet ef`, installé localement au dépôt (`dotnet-tools.json`) pour que tout le monde ait la même version. En développement, l'API applique les migrations en attente au démarrage. En production, on les appliquera au moment du déploiement.
 
@@ -277,4 +286,5 @@ Le code est écrit en anglais.
 - Le client HTTP de l'app : écrit à la main, Refit, ou généré depuis la description OpenAPI de l'API.
 - La **langue des réactions** (idée pour trier les réactions publiques) : pas de colonne prévue maintenant. Avec EF Core, l'ajouter plus tard est une simple migration.
 - La découpe de ce document en fiches de décision (ADR), une par choix important, pour le README GitHub.
-- Le ménage des sessions expirées (une tâche régulière qui les supprime) et une limite du nombre de tentatives de connexion (*rate limiting*).
+- Le ménage des sessions expirées (une tâche régulière qui les supprime) et une limite du nombre de tentatives de connexion (*rate limiting*). La même limite protégera les demandes d'ami, pour qu'on ne puisse pas essayer des codes au hasard.
+- Changer son code ami s'il a trop circulé.

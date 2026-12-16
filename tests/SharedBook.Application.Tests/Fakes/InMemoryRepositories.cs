@@ -62,6 +62,9 @@ internal sealed class InMemoryUserRepository : IUserRepository
     public Task<User?> FindAsync(UserId id, CancellationToken cancellationToken) =>
         Task.FromResult(Items.SingleOrDefault(user => user.Id == id));
 
+    public Task<User?> FindByFriendCodeAsync(FriendCode friendCode, CancellationToken cancellationToken) =>
+        Task.FromResult(Items.SingleOrDefault(user => user.FriendCode == friendCode));
+
     public Task<IReadOnlyDictionary<UserId, string>> GetDisplayNamesAsync(
         IReadOnlyCollection<UserId> ids,
         CancellationToken cancellationToken) =>
@@ -116,4 +119,15 @@ internal sealed class InMemoryFriendshipRepository : IFriendshipRepository
                 && (friendship.RequesterId == userId || friendship.AddresseeId == userId))
             .Select(friendship => friendship.RequesterId == userId ? friendship.AddresseeId : friendship.RequesterId)
             .ToHashSet());
+
+    public Task<Friendship?> FindBetweenAsync(UserId user, UserId otherUser, CancellationToken cancellationToken) =>
+        Task.FromResult(Items.SingleOrDefault(friendship => friendship.IsBetween(user, otherUser)));
+
+    public Task<IReadOnlyList<Friendship>> ListForUserAsync(UserId userId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Friendship>>(
+            [.. Items.Where(friendship => friendship.RequesterId == userId || friendship.AddresseeId == userId)]);
+
+    public void Add(Friendship friendship) => Items.Add(friendship);
+
+    public void Remove(Friendship friendship) => Items.Remove(friendship);
 }

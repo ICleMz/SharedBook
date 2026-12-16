@@ -22,6 +22,9 @@ internal static class UserEndpoints
         CancellationToken cancellationToken)
     {
         var currentUser = await handler.HandleAsync(new GetCurrentUserQuery(user.GetUserId()), cancellationToken);
-        return TypedResults.Ok(new CurrentUserResponse(currentUser.Id.Value, currentUser.DisplayName));
+        return TypedResults.Ok(new CurrentUserResponse(
+            currentUser.Id.Value,
+            currentUser.DisplayName,
+            currentUser.FriendCode.Value));
     }
 }

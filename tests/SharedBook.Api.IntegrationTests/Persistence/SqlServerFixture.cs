@@ -48,9 +48,12 @@ public sealed class SqlServerFixture : IAsyncLifetime
     public HttpClient CreateApiClient() => Api.CreateClient();
 
     /// <summary>Crée un DbContext neuf, connecté à la base de test.</summary>
-    public SharedBookDbContext CreateDbContext() =>
+    public SharedBookDbContext CreateDbContext() => CreateDbContext(Infrastructure.DependencyInjection.DatabaseName);
+
+    /// <summary>Crée un DbContext connecté à une autre base du même serveur (pour tester les migrations, par exemple).</summary>
+    public SharedBookDbContext CreateDbContext(string databaseName) =>
         new(new DbContextOptionsBuilder<SharedBookDbContext>()
-            .UseSqlServer(ConnectionString)
+            .UseSqlServer(new SqlConnectionStringBuilder(_container.GetConnectionString()) { InitialCatalog = databaseName }.ConnectionString)
             .Options);
 
     /// <summary>Enregistre ces entités directement en base, pour préparer un test.</summary>

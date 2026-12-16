@@ -18,5 +18,9 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
 
         builder.Property(user => user.DisplayName).HasMaxLength(User.DisplayNameMaxLength);
         builder.Property(user => user.DefaultVisibility);
+
+        // On retrouve un lecteur par son code ami, qui ne doit appartenir qu'à lui.
+        builder.Property(user => user.FriendCode);
+        builder.HasIndex(user => user.FriendCode).IsUnique();
     }
 }

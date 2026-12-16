@@ -34,6 +34,7 @@ public sealed class PersistenceTests(SqlServerFixture database)
         var reloaded = await dbContext.Users.SingleAsync(u => u.Id == user.Id, CancellationToken);
         Assert.Equal("Léa", reloaded.DisplayName);
         Assert.Equal(ReactionVisibility.Private, reloaded.DefaultVisibility);
+        Assert.Equal(user.FriendCode, reloaded.FriendCode);
     }
 
     [Fact]

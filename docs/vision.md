@@ -96,6 +96,9 @@ Niveaux de visibilité d'une réaction, du plus restreint au plus large :
 
 - Relation d'**amitié** entre deux comptes.
 - Pas d'abonnements à sens unique pour l'instant : on ne veut pas transformer l'app en réseau social.
+- **On ajoute un ami avec son code ami** (« K7QM-4XPA »), qu'il nous a donné lui-même, par message par exemple. Il n'y a pas de recherche de personnes : personne ne peut vous trouver sans que vous ayez partagé votre code.
+- **Le code envoie une demande, que l'autre accepte ou refuse.** Un code qui circulerait plus loin que prévu ne fait donc entrer personne sans votre accord. Si l'autre vous avait déjà envoyé une demande, envoyer la vôtre l'accepte directement.
+- Refuser une demande, annuler la sienne ou retirer un ami : dans tous les cas, le lien disparaît, et les réactions de chacun redeviennent invisibles pour l'autre.
 
 ### Les moments forts
 

@@ -11,14 +11,18 @@ public sealed class User
 {
     public const int DisplayNameMaxLength = 50;
 
-    private User(UserId id, string displayName, ReactionVisibility defaultVisibility)
+    private User(UserId id, string displayName, ReactionVisibility defaultVisibility, FriendCode friendCode)
     {
         Id = id;
         DisplayName = displayName;
         DefaultVisibility = defaultVisibility;
+        FriendCode = friendCode;
     }
 
     public UserId Id { get; }
+
+    /// <summary>Le code à partager pour que des amis l'ajoutent.</summary>
+    public FriendCode FriendCode { get; }
 
     /// <summary>Le nom affiché à ses amis.</summary>
     public string DisplayName { get; private set; }
@@ -26,9 +30,9 @@ public sealed class User
     /// <summary>La visibilité proposée par défaut pour ses nouvelles réactions.</summary>
     public ReactionVisibility DefaultVisibility { get; private set; }
 
-    /// <summary>Crée un utilisateur. Par défaut, ses réactions sont visibles par ses amis.</summary>
+    /// <summary>Crée un utilisateur, avec son code ami. Par défaut, ses réactions sont visibles par ses amis.</summary>
     public static User Create(string displayName) =>
-        new(UserId.New(), ValidateDisplayName(displayName), ReactionVisibility.Friends);
+        new(UserId.New(), ValidateDisplayName(displayName), ReactionVisibility.Friends, FriendCode.New());
 
     public void Rename(string displayName) => DisplayName = ValidateDisplayName(displayName);
 

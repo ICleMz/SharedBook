@@ -53,6 +53,8 @@ public sealed class SharedBookDbContext(DbContextOptions<SharedBookDbContext> op
         configurationBuilder.Properties<SessionId>().HaveConversion<SessionIdConverter>();
 
         configurationBuilder.Properties<Isbn>().HaveConversion<IsbnConverter>().HaveMaxLength(13).AreUnicode(false);
+        configurationBuilder.Properties<FriendCode>().HaveConversion<FriendCodeConverter>()
+            .HaveMaxLength(FriendCode.Length).AreFixedLength().AreUnicode(false);
 
         // Les énumérations sont stockées en texte ("Friends" plutôt que 1) : la base reste lisible,
         // et réordonner les valeurs dans le code ne corrompt pas les données.

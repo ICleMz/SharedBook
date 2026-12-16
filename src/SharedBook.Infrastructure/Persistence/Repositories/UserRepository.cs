@@ -9,6 +9,10 @@ internal sealed class UserRepository(SharedBookDbContext dbContext) : IUserRepos
     public Task<User?> FindAsync(UserId id, CancellationToken cancellationToken) =>
         dbContext.Users.SingleOrDefaultAsync(user => user.Id == id, cancellationToken);
 
+    // Profite de l'index unique sur le code ami.
+    public Task<User?> FindByFriendCodeAsync(FriendCode friendCode, CancellationToken cancellationToken) =>
+        dbContext.Users.SingleOrDefaultAsync(user => user.FriendCode == friendCode, cancellationToken);
+
     public void Add(User user) => dbContext.Users.Add(user);
 
     public async Task<IReadOnlyDictionary<UserId, string>> GetDisplayNamesAsync(

@@ -22,7 +22,10 @@
     <Project Path="src/SharedBook.Infrastructure/SharedBook.Infrastructure.csproj" />
     <Project Path="src/SharedBook.Api/SharedBook.Api.csproj" />
     <Project Path="src/SharedBook.Contracts/SharedBook.Contracts.csproj" />
-    <Project Path="src/SharedBook.Mobile/SharedBook.Mobile.csproj" />
+    <Project Path="src/SharedBook.Mobile/SharedBook.Mobile.csproj">
+      <!-- Une app mobile doit être installée sur l'appareil à chaque lancement (F5), pas seulement compilée. -->
+      <Deploy />
+    </Project>
     <Project Path="src/SharedBook.AppHost/SharedBook.AppHost.csproj" />
     <Project Path="src/SharedBook.ServiceDefaults/SharedBook.ServiceDefaults.csproj" />
   </Folder>

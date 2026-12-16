@@ -16,7 +16,7 @@ partial class SharedBookDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261216120212_AddAccounts";
+    public override string LastMigrationId => "20261216142301_AddFriendCodes";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -244,7 +244,17 @@ partial class SharedBookDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)");
 
+                b.Property<string>("FriendCode")
+                    .IsRequired()
+                    .HasMaxLength(9)
+                    .IsUnicode(false)
+                    .HasColumnType("char(9)")
+                    .IsFixedLength();
+
                 b.HasKey("Id");
+
+                b.HasIndex("FriendCode")
+                    .IsUnique();
 
                 b.ToTable("Users");
             });

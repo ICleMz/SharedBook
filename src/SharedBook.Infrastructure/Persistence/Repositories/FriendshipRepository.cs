@@ -18,4 +18,19 @@ internal sealed class FriendshipRepository(SharedBookDbContext dbContext) : IFri
 
         return friendIds.ToHashSet();
     }
+
+    public Task<Friendship?> FindBetweenAsync(UserId user, UserId otherUser, CancellationToken cancellationToken) =>
+        dbContext.Friendships.SingleOrDefaultAsync(
+            friendship => (friendship.RequesterId == user && friendship.AddresseeId == otherUser)
+                || (friendship.RequesterId == otherUser && friendship.AddresseeId == user),
+            cancellationToken);
+
+    public async Task<IReadOnlyList<Friendship>> ListForUserAsync(UserId userId, CancellationToken cancellationToken) =>
+        await dbContext.Friendships
+            .Where(friendship => friendship.RequesterId == userId || friendship.AddresseeId == userId)
+            .ToListAsync(cancellationToken);
+
+    public void Add(Friendship friendship) => dbContext.Friendships.Add(friendship);
+
+    public void Remove(Friendship friendship) => dbContext.Friendships.Remove(friendship);
 }

@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using SharedBook.Application.Accounts;
 using SharedBook.Application.Books;
+using SharedBook.Application.Friendships;
 using SharedBook.Application.Reactions;
 using SharedBook.Application.Readings;
 using SharedBook.Application.Users;
@@ -22,6 +23,11 @@ public static class DependencyInjection
         services.AddScoped<RefreshSessionHandler>();
         services.AddScoped<SignOutHandler>();
         services.AddScoped<GetCurrentUserHandler>();
+
+        services.AddScoped<SendFriendRequestHandler>();
+        services.AddScoped<AcceptFriendRequestHandler>();
+        services.AddScoped<RemoveFriendHandler>();
+        services.AddScoped<GetFriendsHandler>();
 
         services.AddScoped<SearchCatalogHandler>();
         services.AddScoped<AddBookHandler>();

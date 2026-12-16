@@ -15,6 +15,10 @@ public sealed class UserTests
         Assert.Equal(ReactionVisibility.Friends, user.DefaultVisibility);
     }
 
+    [Fact]
+    public void Create_GivesEachUserTheirOwnFriendCode() =>
+        Assert.NotEqual(User.Create("Léa").FriendCode, User.Create("Léa").FriendCode);
+
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
