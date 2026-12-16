@@ -1,0 +1,46 @@
+# Intégration continue : à chaque envoi sur main et à chaque pull request,
+# GitHub compile le serveur et lance tous les tests sur une machine Linux neuve.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Le workflow ne fait que lire le dépôt : il n'a besoin d'aucun autre droit.
+permissions:
+  contents: read
+
+# Un nouvel envoi sur la même branche annule la vérification précédente, devenue inutile.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    name: Serveur (compilation et tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v7
+
+      # Installe exactement la version du SDK déclarée dans global.json.
+      - name: Installer le SDK .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # Le filtre SharedBook.Tests.slnf ne contient que les tests et ce dont ils dépendent :
+      # l'app mobile, qui demande la charge de travail MAUI, n'est pas compilée ici.
+      - name: Restaurer les packages
+        run: dotnet restore SharedBook.Tests.slnf
+
+      - name: Compiler
+        run: dotnet build SharedBook.Tests.slnf --no-restore --configuration Release
+
+      # Docker est déjà installé sur les machines Linux de GitHub :
+      # Testcontainers y démarre SQL Server pour les tests d'intégration, comme en local.
+      - name: Lancer les tests
+        run: dotnet test --solution SharedBook.Tests.slnf --no-build --configuration Release

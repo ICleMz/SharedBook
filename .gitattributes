@@ -1,0 +1,13 @@
+# Les fichiers texte sont stockés avec des fins de ligne LF dans le dépôt,
+# puis convertis selon le système de chacun (CRLF sous Windows) à l'extraction.
+* text=auto
+
+# Les scripts shell doivent garder LF, même sous Windows.
+*.sh text eol=lf
+
+# Fichiers binaires : jamais modifiés.
+*.png binary
+*.jpg binary
+*.ico binary
+*.ttf binary
+*.svg text

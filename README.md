@@ -1,5 +1,7 @@
 # SharedBook
 
+[![CI](https://github.com/ICleMz/SharedBook/actions/workflows/ci.yml/badge.svg)](https://github.com/ICleMz/SharedBook/actions/workflows/ci.yml)
+
 Lire chacun à son rythme, et retrouver les réactions de ses amis au bon chapitre.
 
 Chacun lit un livre quand il veut (papier, liseuse ou audio) et laisse des réactions (emoji, texte, vocal) au chapitre où il en est. Quand un ami termine ce chapitre, il découvre ce que les autres ont ressenti au même moment de l'histoire, même s'ils l'ont lu des mois plus tôt.
@@ -53,6 +55,8 @@ dotnet test --solution SharedBook.Tests.slnf
 
 Docker Desktop doit être démarré : Aspire et les tests d'intégration lancent SQL Server dans un conteneur.
 
+La CI (GitHub Actions) lance les mêmes tests à chaque envoi sur `main` et à chaque pull request.
+
 Les tests passent par le filtre `SharedBook.Tests.slnf`, qui ne contient que les projets de tests : lancé sur toute la solution, `dotnet test` essaierait aussi de démarrer l'app mobile sur un appareil.
 
 ## La connexion
@@ -75,3 +79,7 @@ dotnet ef migrations add NomDeLaMigration --project src/SharedBook.Infrastructur
 ```
 
 En développement, l'API applique les migrations en attente à son démarrage.
+
+## Licence
+
+[MIT](LICENSE)
