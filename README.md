@@ -55,6 +55,13 @@ Docker Desktop doit être démarré : Aspire et les tests d'intégration lancent
 
 Les tests passent par le filtre `SharedBook.Tests.slnf`, qui ne contient que les projets de tests : lancé sur toute la solution, `dotnet test` essaierait aussi de démarrer l'app mobile sur un appareil.
 
+## La connexion
+
+L'app se connecte avec Google, puis utilise les jetons de l'API (détails dans [architecture.md](docs/architecture.md#connexion)).
+
+- **La clé qui signe les jetons** est générée par Aspire au premier lancement et gardée sur la machine, hors du dépôt : rien à faire.
+- **Les identifiants clients Google** (console Google Cloud) se déclarent dans `Authentication:Google:ClientIds`. Ils seront créés avec l'app mobile ; d'ici là, `POST /auth/google` répond que la connexion n'est pas configurée, et les tests remplacent Google par un faux.
+
 ## Faire évoluer la base de données
 
 Après une modification du modèle (une entité ou sa configuration), on crée une migration :

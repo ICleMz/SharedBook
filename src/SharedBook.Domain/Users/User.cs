@@ -5,7 +5,7 @@ namespace SharedBook.Domain.Users;
 
 /// <summary>
 /// Un utilisateur de SharedBook. Son identité de connexion (Google aujourd'hui, Apple demain)
-/// sera gérée à part : le Domain n'a pas besoin de savoir comment il s'est connecté.
+/// est gérée à part, par <see cref="Accounts.ExternalLogin"/> : l'utilisateur ne sait pas comment il s'est connecté.
 /// </summary>
 public sealed class User
 {

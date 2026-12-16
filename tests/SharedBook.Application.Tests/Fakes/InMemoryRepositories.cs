@@ -34,11 +34,14 @@ internal sealed class InMemoryUserRepository : IUserRepository
 {
     public List<User> Items { get; } = [];
 
+    /// <summary>Ajoute un utilisateur et le renvoie : pratique pour préparer un test en une ligne.</summary>
     public User Add(User user)
     {
         Items.Add(user);
         return user;
     }
+
+    void IUserRepository.Add(User user) => Add(user);
 
     public Task<User?> FindAsync(UserId id, CancellationToken cancellationToken) =>
         Task.FromResult(Items.SingleOrDefault(user => user.Id == id));

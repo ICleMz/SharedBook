@@ -16,6 +16,12 @@
 
   <ItemGroup Label="API">
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.1" />
+  </ItemGroup>
+
+  <ItemGroup Label="Connexion">
+    <!-- Vérifie les jetons OpenID Connect de Google (et plus tard d'Apple), et crée ceux de l'API. -->
+    <PackageVersion Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" Version="8.25.0" />
   </ItemGroup>
 
   <ItemGroup Label="Base de données">
@@ -48,5 +54,6 @@
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="Testcontainers.MsSql" Version="4.17.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
   </ItemGroup>
 </Project>

@@ -70,10 +70,14 @@ Tout est en C#, de l'app au serveur : l'app et l'API partagent les mêmes objets
 - **Une unité de travail** (`IUnitOfWork`) : les dépôts préparent les changements, un seul `SaveChangesAsync` les enregistre ensemble. C'est le DbContext qui joue ce rôle.
 - **L'horloge** est un `TimeProvider`, fourni par .NET et injecté dans les gestionnaires : les tests le remplacent par une horloge arrêtée.
 - **L'utilisateur courant** est passé dans la commande (`ReaderId`, `AuthorId`). C'est l'API qui le lira dans le jeton de connexion.
-- **Les erreurs** sont des exceptions typées, que l'API traduira en réponses HTTP : `NotFoundException` (un livre ou une lecture introuvable, 404), `ConflictException` (un livre déjà commencé, 409), `DomainException` (une règle métier enfreinte, 400).
+- **Les erreurs** sont des exceptions typées, que l'API traduit en réponses HTTP : `NotFoundException` (un livre ou une lecture introuvable, 404), `ConflictException` (un livre déjà commencé, 409), `DomainException` (une règle métier enfreinte, 400), `AuthenticationFailedException` (une connexion refusée, 401).
 
 | Cas d'usage | Gestionnaire |
 |---|---|
+| Se connecter avec Google | `SignInHandler` (crée le compte à la première connexion) |
+| Prolonger la session | `RefreshSessionHandler` |
+| Se déconnecter | `SignOutHandler` |
+| Voir son profil | `GetCurrentUserHandler` |
 | Commencer un livre | `StartReadingHandler` |
 | Terminer un chapitre | `FinishChapterHandler` |
 | Terminer le livre | `FinishBookHandler` |
@@ -122,8 +126,23 @@ SQL Server, avec Entity Framework Core. Tout le mapping vit dans `SharedBook.Inf
 ### Connexion
 
 1. L'app demande à Google de connecter l'utilisateur et reçoit un jeton d'identité Google.
-2. Elle l'envoie à l'API, qui le vérifie auprès de Google.
-3. L'API crée ou retrouve le compte, puis délivre **ses propres jetons** : un jeton d'accès de courte durée et un jeton de rafraîchissement.
+2. Elle l'envoie à l'API (`POST /auth/google`), qui le vérifie : signé par Google, émis pour SharedBook, pas expiré.
+3. L'API crée ou retrouve le compte, ouvre une **session** pour l'appareil, puis délivre **ses propres jetons** : un jeton d'accès de 15 minutes et un jeton de rafraîchissement.
+4. Quand le jeton d'accès expire, l'app en demande un nouveau (`POST /auth/refresh`) sans repasser par Google.
+
+| Sujet | Choix |
+|---|---|
+| Vérification du jeton Google | Norme OpenID Connect : l'API lit les clés publiques de Google (et les relit quand Google en change), puis vérifie la signature, l'émetteur, l'application destinataire et la date d'expiration. Apple suit la même norme : l'ajouter sera un simple réglage. |
+| Lien avec Google | Par l'identifiant Google de la personne (`sub`), qui ne change jamais, contrairement à l'email. SharedBook ne garde ni l'email ni la photo : seulement le nom affiché. |
+| Jeton d'accès | Un JWT signé par l'API (HMAC-SHA256), qui ne contient que l'identifiant de l'utilisateur. Il n'est pas stocké : l'API vérifie sa signature à chaque requête. |
+| Jeton de rafraîchissement | 32 octets aléatoires. La base n'en garde que l'empreinte SHA-256 : une fuite de la base ne permet pas d'ouvrir les sessions. |
+| Rotation | Chaque rafraîchissement remplace le jeton. Si un ancien jeton revient, il a sans doute été copié : la session est fermée par précaution. L'app ne doit donc jamais lancer deux rafraîchissements en même temps. |
+| Durée d'une session | 60 jours, prolongés à chaque utilisation. Une session par appareil ; la déconnexion (`POST /auth/sign-out`) ne ferme que celle de l'appareil. |
+| Protection des routes | Sécurisée par défaut : toute route exige un jeton, sauf celles marquées explicitement comme ouvertes (connexion, contrôles de santé). |
+| Clé de signature | Jamais dans le dépôt. En local, Aspire la génère au premier lancement et la garde sur la machine. En production, elle viendra d'Azure Key Vault. |
+| Erreurs | Au format « Problem Details » (RFC 9457), avec un message en français que l'app peut afficher : 400 règle non respectée, 401 connexion refusée, 404 introuvable, 409 conflit. |
+
+**Pourquoi pas ASP.NET Core Identity ?** Il apporte son propre modèle d'utilisateur, ses tables et ses écrans de connexion par mot de passe. Ici, le compte est un `User` du Domain, la seule connexion est Google, et l'API n'a besoin que d'émettre et de vérifier ses jetons. Le faire nous-mêmes reste court, et chaque règle est visible et testée.
 
 Un compte peut être relié à plusieurs fournisseurs (Google aujourd'hui, Apple demain). Apple exige « Se connecter avec Apple » pour publier sur l'App Store dès qu'une app propose la connexion Google : ce sera à ajouter avant la publication.
 
@@ -147,7 +166,7 @@ Format AAC (fichier `.m4a`), **3 minutes maximum**, soit 1 à 2 Mo par vocal.
 | Niveau | Ce qu'on teste | Outils |
 |---|---|---|
 | Unitaires | Les règles de Domain (visibilité, progression de lecture…) et les cas d'usage d'Application. Pour ces derniers, des *fakes* (dépôts en mémoire, horloge arrêtée) remplacent la base : on vérifie l'état final plutôt que la suite des appels | xUnit |
-| Intégration | L'enregistrement en base de chaque entité et les contraintes, les cas d'usage branchés sur les vrais dépôts et le vrai conteneur d'injection, puis l'API de bout en bout, avec une vraie base SQL Server lancée dans Docker | xUnit, Testcontainers |
+| Intégration | L'enregistrement en base de chaque entité et les contraintes, les cas d'usage branchés sur les vrais dépôts et le vrai conteneur d'injection, puis l'API de bout en bout (vraies requêtes HTTP, API démarrée en mémoire), avec une vraie base SQL Server lancée dans Docker. Seul Google est remplacé par un faux ; la vérification des jetons Google est testée à part, avec des jetons signés par nos propres clés RSA | xUnit, Testcontainers, WebApplicationFactory |
 | Architecture | Le respect des dépendances entre couches | NetArchTest ou ArchUnitNET (à choisir) |
 
 ## Tester sur iPhone sans Mac
@@ -220,3 +239,4 @@ Le code est écrit en anglais.
 - Le client HTTP de l'app : écrit à la main, Refit, ou généré depuis la description OpenAPI de l'API.
 - La **langue des réactions** (idée pour trier les réactions publiques) : pas de colonne prévue maintenant. Avec EF Core, l'ajouter plus tard est une simple migration.
 - La découpe de ce document en fiches de décision (ADR), une par choix important, pour le README GitHub.
+- Le ménage des sessions expirées (une tâche régulière qui les supprime) et une limite du nombre de tentatives de connexion (*rate limiting*).

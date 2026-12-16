@@ -9,6 +9,8 @@ internal sealed class UserRepository(SharedBookDbContext dbContext) : IUserRepos
     public Task<User?> FindAsync(UserId id, CancellationToken cancellationToken) =>
         dbContext.Users.SingleOrDefaultAsync(user => user.Id == id, cancellationToken);
 
+    public void Add(User user) => dbContext.Users.Add(user);
+
     public async Task<IReadOnlyDictionary<UserId, string>> GetDisplayNamesAsync(
         IReadOnlyCollection<UserId> ids,
         CancellationToken cancellationToken) =>

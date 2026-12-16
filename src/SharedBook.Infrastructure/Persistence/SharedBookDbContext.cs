@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SharedBook.Application.Common;
+using SharedBook.Domain.Accounts;
 using SharedBook.Domain.Books;
 using SharedBook.Domain.Friendships;
 using SharedBook.Domain.Reactions;
@@ -29,6 +30,10 @@ public sealed class SharedBookDbContext(DbContextOptions<SharedBookDbContext> op
 
     public DbSet<Friendship> Friendships => Set<Friendship>();
 
+    public DbSet<ExternalLogin> ExternalLogins => Set<ExternalLogin>();
+
+    public DbSet<Session> Sessions => Set<Session>();
+
     // Implémentation explicite : SaveChangesAsync de EF Core renvoie le nombre de lignes modifiées,
     // un détail qui n'intéresse pas l'Application.
     Task IUnitOfWork.SaveChangesAsync(CancellationToken cancellationToken) => SaveChangesAsync(cancellationToken);
@@ -45,6 +50,7 @@ public sealed class SharedBookDbContext(DbContextOptions<SharedBookDbContext> op
         configurationBuilder.Properties<ReadingId>().HaveConversion<ReadingIdConverter>();
         configurationBuilder.Properties<ReactionId>().HaveConversion<ReactionIdConverter>();
         configurationBuilder.Properties<FriendshipId>().HaveConversion<FriendshipIdConverter>();
+        configurationBuilder.Properties<SessionId>().HaveConversion<SessionIdConverter>();
 
         configurationBuilder.Properties<Isbn>().HaveConversion<IsbnConverter>().HaveMaxLength(13).AreUnicode(false);
 
@@ -52,5 +58,6 @@ public sealed class SharedBookDbContext(DbContextOptions<SharedBookDbContext> op
         // et réordonner les valeurs dans le code ne corrompt pas les données.
         configurationBuilder.Properties<ReactionVisibility>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<FriendshipStatus>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<LoginProvider>().HaveConversion<string>().HaveMaxLength(20);
     }
 }

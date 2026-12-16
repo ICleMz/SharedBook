@@ -1,12 +1,19 @@
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Protocols;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+using SharedBook.Application.Accounts;
 using SharedBook.Application.Books;
 using SharedBook.Application.Common;
 using SharedBook.Application.Friendships;
 using SharedBook.Application.Reactions;
 using SharedBook.Application.Readings;
 using SharedBook.Application.Users;
+using SharedBook.Domain.Accounts;
+using SharedBook.Infrastructure.Authentication;
 using SharedBook.Infrastructure.Persistence;
 using SharedBook.Infrastructure.Persistence.Repositories;
 
@@ -35,8 +42,40 @@ public static class DependencyInjection
         builder.Services.AddScoped<IReadingRepository, ReadingRepository>();
         builder.Services.AddScoped<IReactionRepository, ReactionRepository>();
         builder.Services.AddScoped<IFriendshipRepository, FriendshipRepository>();
+        builder.Services.AddScoped<IExternalLoginRepository, ExternalLoginRepository>();
+        builder.Services.AddScoped<ISessionRepository, SessionRepository>();
+
+        builder.AddAuthenticationServices();
 
         return builder;
+    }
+
+    private static void AddAuthenticationServices(this IHostApplicationBuilder builder)
+    {
+        // Les jetons de l'API. Sans clé de signature valable, l'API refuse de démarrer : mieux vaut le savoir tout de suite.
+        builder.Services.AddOptions<AccessTokenOptions>()
+            .BindConfiguration(AccessTokenOptions.SectionName)
+            .Validate(
+                options => Encoding.UTF8.GetByteCount(options.SigningKey) >= AccessTokenOptions.MinimumSigningKeyBytes,
+                $"{AccessTokenOptions.SectionName}:SigningKey doit faire au moins {AccessTokenOptions.MinimumSigningKeyBytes} octets.")
+            .ValidateOnStart();
+        builder.Services.AddSingleton<IAccessTokenIssuer, JwtAccessTokenIssuer>();
+
+        // La connexion Google. Un seul objet pour toute l'application, qui garde les clés de Google en cache.
+        builder.Services.AddOptions<GoogleAuthenticationOptions>().BindConfiguration(GoogleAuthenticationOptions.SectionName);
+        builder.Services.AddSingleton<IIdTokenValidator>(services =>
+        {
+            var options = services.GetRequiredService<IOptions<GoogleAuthenticationOptions>>().Value;
+            var configurationManager = new ConfigurationManager<OpenIdConnectConfiguration>(
+                GoogleAuthenticationOptions.MetadataAddress,
+                new OpenIdConnectConfigurationRetriever());
+
+            return new OpenIdConnectIdTokenValidator(
+                LoginProvider.Google,
+                configurationManager,
+                GoogleAuthenticationOptions.Issuers,
+                options.ClientIds);
+        });
     }
 
     /// <summary>

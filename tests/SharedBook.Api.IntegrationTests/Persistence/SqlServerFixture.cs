@@ -2,8 +2,10 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using SharedBook.Api.IntegrationTests.Api;
 using SharedBook.Application;
 using SharedBook.Infrastructure;
+using SharedBook.Infrastructure.Authentication;
 using SharedBook.Infrastructure.Persistence;
 using Testcontainers.MsSql;
 
@@ -21,6 +23,7 @@ public sealed class SqlServerFixture : IAsyncLifetime
         new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
 
     private ServiceProvider? _services;
+    private SharedBookApiFactory? _api;
 
     // Testcontainers donne une connexion à la base système « master » : on utilise plutôt une base dédiée.
     private string ConnectionString =>
@@ -31,6 +34,15 @@ public sealed class SqlServerFixture : IAsyncLifetime
 
     private ServiceProvider Services =>
         _services ?? throw new InvalidOperationException("La fixture n'a pas encore été initialisée.");
+
+    private SharedBookApiFactory Api =>
+        _api ?? throw new InvalidOperationException("La fixture n'a pas encore été initialisée.");
+
+    /// <summary>Le faux Google utilisé par l'API de test.</summary>
+    public FakeGoogle Google => Api.Google;
+
+    /// <summary>Un client HTTP qui appelle l'API démarrée en mémoire.</summary>
+    public HttpClient CreateApiClient() => Api.CreateClient();
 
     /// <summary>Crée un DbContext neuf, connecté à la base de test.</summary>
     public SharedBookDbContext CreateDbContext() =>
@@ -81,16 +93,25 @@ public sealed class SqlServerFixture : IAsyncLifetime
         // Les mêmes enregistrements que dans Program.cs, sans la partie HTTP.
         var builder = Host.CreateEmptyApplicationBuilder(settings: null);
         builder.Configuration[$"ConnectionStrings:{Infrastructure.DependencyInjection.DatabaseName}"] = ConnectionString;
+        builder.Configuration[$"{AccessTokenOptions.SectionName}:SigningKey"] = SharedBookApiFactory.SigningKey;
         builder.Services.AddApplication();
         builder.AddInfrastructure();
 
         // ValidateOnBuild vérifie dès maintenant que chaque service enregistré peut être construit.
         _services = builder.Services.BuildServiceProvider(
             new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+
+        // L'API complète, démarrée en mémoire pour les tests HTTP.
+        _api = new SharedBookApiFactory(ConnectionString);
     }
 
     public async ValueTask DisposeAsync()
     {
+        if (_api is not null)
+        {
+            await _api.DisposeAsync();
+        }
+
         if (_services is not null)
         {
             await _services.DisposeAsync();

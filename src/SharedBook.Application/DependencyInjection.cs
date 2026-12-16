@@ -1,7 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using SharedBook.Application.Accounts;
 using SharedBook.Application.Reactions;
 using SharedBook.Application.Readings;
+using SharedBook.Application.Users;
 
 namespace SharedBook.Application;
 
@@ -15,6 +17,11 @@ public static class DependencyInjection
 
         // Une instance par requête HTTP (« scoped »), comme le DbContext qu'ils utilisent.
         // La liste est écrite à la main : pas de magie, on voit d'un coup d'œil ce que l'application sait faire.
+        services.AddScoped<SignInHandler>();
+        services.AddScoped<RefreshSessionHandler>();
+        services.AddScoped<SignOutHandler>();
+        services.AddScoped<GetCurrentUserHandler>();
+
         services.AddScoped<StartReadingHandler>();
         services.AddScoped<FinishChapterHandler>();
         services.AddScoped<FinishBookHandler>();

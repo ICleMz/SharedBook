@@ -1,0 +1,37 @@
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using SharedBook.Application.Accounts;
+using SharedBook.Infrastructure.Authentication;
+
+namespace SharedBook.Api.IntegrationTests.Api;
+
+/// <summary>
+/// Démarre la vraie API en mémoire (sans réseau), branchée sur la base de test.
+/// Les requêtes passent par tout le pipeline : authentification, endpoints, cas d'usage, base de données.
+/// </summary>
+public sealed class SharedBookApiFactory(string connectionString) : WebApplicationFactory<Program>
+{
+    /// <summary>Une clé réservée aux tests. La vraie est générée par Aspire et n'est jamais dans le dépôt.</summary>
+    public const string SigningKey = "cle-de-signature-reservee-aux-tests-d-integration";
+
+    public FakeGoogle Google { get; } = new();
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseSetting($"ConnectionStrings:{Infrastructure.DependencyInjection.DatabaseName}", connectionString);
+        builder.UseSetting($"{AccessTokenOptions.SectionName}:SigningKey", SigningKey);
+
+        // Les requêtes SQL d'EF Core sont journalisées en détail : utile en développement, trop bavard dans les tests.
+        builder.UseSetting("Logging:LogLevel:Microsoft.EntityFrameworkCore", "Warning");
+
+        // Google est le seul service qu'on remplace : tout le reste est le vrai.
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IIdTokenValidator>();
+            services.AddSingleton<IIdTokenValidator>(Google);
+        });
+    }
+}

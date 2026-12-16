@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using SharedBook.Domain.Accounts;
 using SharedBook.Domain.Books;
 using SharedBook.Domain.Friendships;
 using SharedBook.Domain.Reactions;
@@ -19,3 +20,5 @@ internal sealed class ReadingIdConverter() : ValueConverter<ReadingId, Guid>(id 
 internal sealed class ReactionIdConverter() : ValueConverter<ReactionId, Guid>(id => id.Value, value => new ReactionId(value));
 
 internal sealed class FriendshipIdConverter() : ValueConverter<FriendshipId, Guid>(id => id.Value, value => new FriendshipId(value));
+
+internal sealed class SessionIdConverter() : ValueConverter<SessionId, Guid>(id => id.Value, value => new SessionId(value));
