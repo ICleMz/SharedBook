@@ -56,6 +56,13 @@ Tout est en C#, de l'app au serveur : l'app et l'API partagent les mêmes objets
 
 **La règle d'or :** les dépendances pointent vers Domain, jamais l'inverse. Des tests d'architecture le vérifient automatiquement.
 
+### Les principes du Domain
+
+- **Des identifiants typés** (`UserId`, `BookId`…) plutôt que des `Guid` : le compilateur refuse de confondre un livre et un utilisateur. Ce sont des Guid version 7, triés par date, ce qui convient bien aux index SQL.
+- **Des objets valeur** pour les données qui ont des règles : un `Isbn` est toujours valide et normalisé en ISBN-13, un contenu de réaction respecte toujours ses limites.
+- **Des entités qui protègent leurs règles** : on ne modifie pas une propriété directement, on appelle une méthode (`FinishChapter`, `Accept`…) qui vérifie la règle et lève une `DomainException` si elle n'est pas respectée.
+- **Pas d'horloge dans le Domain** : la date courante est passée en paramètre, pour que les tests soient reproductibles.
+
 ### La règle de visibilité
 
 C'est le cœur métier, elle vit dans Domain :

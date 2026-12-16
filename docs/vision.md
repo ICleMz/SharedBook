@@ -46,7 +46,9 @@ Si on réussit ce moment-là, l'app a une raison d'exister. Toutes les décision
 - **Le repère, c'est le chapitre.** C'est le seul repère commun au papier, à la liseuse et à l'audio, et il est quasiment identique d'une édition à l'autre. La page varie selon l'édition et le pourcentage n'existe pas sur papier.
 - **La position est un état que l'app connaît**, pas une information à donner à chaque réaction : « je suis au chapitre 12 ».
 - On avance avec un bouton **« Chapitre terminé »**. Ce bouton **débloque les réactions des autres** sur le chapitre qu'on vient de finir : mettre à jour sa progression et vivre le moment magique, c'est le même geste.
-- Une réaction se place **automatiquement** au chapitre en cours. On peut corriger si on a oublié d'avancer.
+- On peut terminer **plusieurs chapitres d'un coup** (longue session de lecture), mais **jamais reculer** : les réactions débloquées ont déjà été vues.
+- Un bouton **« Livre terminé »** clôt la lecture et débloque toutes les réactions du livre.
+- Une réaction se place **automatiquement** au chapitre en cours. On peut aussi la placer au **chapitre qu'on vient de terminer**, pour réagir à sa fin. Pas plus loin en arrière : une réaction écrite au chapitre 20 mais placée au chapitre 5 pourrait spoiler ceux qui n'en sont qu'au chapitre 6. Si on a oublié d'avancer, on avance d'abord.
 
 ### Le découpage en chapitres
 
@@ -61,7 +63,10 @@ Pistes pour plus tard :
 
 ### Les réactions
 
-- Trois types : **emoji**, **texte**, **vocal**. Un vocal dure **3 minutes maximum**.
+- Trois types : **emoji**, **texte**, **vocal**.
+  - **Emoji** : une palette fermée de 5 émotions (❤️ 😂 😱 😭 😡), pour pouvoir un jour compter les réactions par émotion.
+  - **Texte** : 1 000 caractères maximum.
+  - **Vocal** : 3 minutes maximum.
 - On peut réagir **pendant** la lecture ou **à la fin d'une session** : dans les deux cas, la réaction se place là où on en est, donc sans risque de spoil.
 - **Pas de fil de discussion** sous une réaction.
 - On peut **réagir à une réaction** avec un emoji (« pareil ! », 😂).

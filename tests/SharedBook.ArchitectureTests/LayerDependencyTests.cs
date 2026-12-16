@@ -35,4 +35,16 @@ public sealed class LayerDependencyTests
 
         Assert.DoesNotContain(forbiddenDependency, references);
     }
+
+    [Fact]
+    public void Domain_ShouldOnlyDependOnTheDotNetBaseLibrary()
+    {
+        // Le Domain ne doit dépendre d'aucun package externe (EF Core, ASP.NET…) : que du .NET de base.
+        var externalReferences = Assembly.Load("SharedBook.Domain")
+            .GetReferencedAssemblies()
+            .Select(reference => reference.Name ?? string.Empty)
+            .Where(name => !name.StartsWith("System", StringComparison.Ordinal) && name != "netstandard");
+
+        Assert.Empty(externalReferences);
+    }
 }
