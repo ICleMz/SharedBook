@@ -1,7 +1,12 @@
+using SharedBook.Infrastructure;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Réglages communs fournis par Aspire : logs, traces, métriques, contrôles de santé.
 builder.AddServiceDefaults();
+
+// Base de données et services techniques.
+builder.AddInfrastructure();
 
 builder.Services.AddOpenApi();
 
@@ -11,6 +16,9 @@ if (app.Environment.IsDevelopment())
 {
     // Description OpenAPI de l'API, servie sur /openapi/v1.json.
     app.MapOpenApi();
+
+    // En développement, la base est mise à jour automatiquement au démarrage.
+    await app.Services.MigrateDatabaseAsync();
 }
 
 app.UseHttpsRedirection();
@@ -18,4 +26,4 @@ app.UseHttpsRedirection();
 // Points de contrôle de santé (/health et /alive), utilisés par Aspire.
 app.MapDefaultEndpoints();
 
-app.Run();
+await app.RunAsync();

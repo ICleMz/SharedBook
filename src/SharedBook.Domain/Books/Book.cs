@@ -8,6 +8,8 @@ namespace SharedBook.Domain.Books;
 /// </summary>
 public sealed class Book
 {
+    public const int TitleMaxLength = 500;
+
     private Book(BookId id, string title, IReadOnlyList<string> authors, Isbn? isbn, string? summary, Uri? coverUrl)
     {
         Id = id;
@@ -44,6 +46,11 @@ public sealed class Book
         if (string.IsNullOrWhiteSpace(title))
         {
             throw new DomainException("Un livre doit avoir un titre.");
+        }
+
+        if (title.Trim().Length > TitleMaxLength)
+        {
+            throw new DomainException($"Le titre d'un livre ne peut pas dépasser {TitleMaxLength} caractères.");
         }
 
         var cleanAuthors = authors

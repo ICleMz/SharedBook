@@ -1,7 +1,17 @@
 // L'AppHost décrit l'application complète : ce qu'il faut lancer en local et comment les morceaux se connectent.
-// Pour l'instant, seulement l'API. SQL Server et le stockage des vocaux (Azurite) viendront s'ajouter ici.
 var builder = DistributedApplication.CreateBuilder(args);
 
-builder.AddDotnetProject("api", "../SharedBook.Api/SharedBook.Api.csproj");
+// SQL Server tourne dans un conteneur Docker. Ses données sont gardées dans un volume :
+// elles survivent à l'arrêt de l'AppHost. Le mot de passe est généré une fois et gardé dans les secrets utilisateur.
+var sqlServer = builder.AddSqlServer("sql")
+    .WithDataVolume();
+
+// Le nom doit correspondre à DependencyInjection.DatabaseName dans l'Infrastructure.
+var database = sqlServer.AddDatabase("sharedbook");
+
+// WithReference transmet la chaîne de connexion à l'API ; WaitFor attend que la base soit prête avant de la démarrer.
+builder.AddDotnetProject("api", "../SharedBook.Api/SharedBook.Api.csproj")
+    .WithReference(database)
+    .WaitFor(database);
 
 builder.Build().Run();

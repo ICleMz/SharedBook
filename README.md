@@ -51,4 +51,20 @@ dotnet run --project src/SharedBook.AppHost
 dotnet test --solution SharedBook.Tests.slnf
 ```
 
+Docker Desktop doit être démarré : Aspire et les tests d'intégration lancent SQL Server dans un conteneur.
+
 Les tests passent par le filtre `SharedBook.Tests.slnf`, qui ne contient que les projets de tests : lancé sur toute la solution, `dotnet test` essaierait aussi de démarrer l'app mobile sur un appareil.
+
+## Faire évoluer la base de données
+
+Après une modification du modèle (une entité ou sa configuration), on crée une migration :
+
+```bash
+# Une seule fois : installe l'outil dotnet-ef déclaré dans dotnet-tools.json
+dotnet tool restore
+
+# Crée la migration (remplacer NomDeLaMigration)
+dotnet ef migrations add NomDeLaMigration --project src/SharedBook.Infrastructure --output-dir Persistence/Migrations
+```
+
+En développement, l'API applique les migrations en attente à son démarrage.

@@ -26,4 +26,12 @@ public sealed class BookTests
     {
         Assert.Throws<DomainException>(() => Book.Create(title, ["Albert Camus"]));
     }
+
+    [Fact]
+    public void Create_TitleTooLong_Throws()
+    {
+        var title = new string('a', Book.TitleMaxLength + 1);
+
+        Assert.Throws<DomainException>(() => Book.Create(title, ["Albert Camus"]));
+    }
 }

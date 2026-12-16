@@ -75,6 +75,24 @@ Pour un livre donné, les réactions visibles sont celles :
 
 La règle est testée unitairement dans Domain. Elle est traduite en requête SQL par EF Core dans Infrastructure, pour ne pas charger toutes les réactions en mémoire.
 
+## La base de données
+
+SQL Server, avec Entity Framework Core. Tout le mapping vit dans `SharedBook.Infrastructure/Persistence` : le Domain ne sait pas qu'une base existe.
+
+| Sujet | Choix |
+|---|---|
+| Identifiants typés | Stockés en `uniqueidentifier`, grâce à des convertisseurs déclarés une fois pour toutes (conventions du DbContext) |
+| Énumérations | Stockées en texte (`Friends` plutôt que `1`) : la base reste lisible, et réordonner les valeurs dans le code ne corrompt rien |
+| ISBN | `varchar(13)`, unique (les livres sans ISBN ne sont pas concernés) |
+| Auteurs d'un livre | Une colonne JSON (`["Albert Camus"]`), gérée nativement par EF Core |
+| Contenu d'une réaction | Une colonne JSON (`{"type":"emotion","emotion":"Shock"}`). EF Core ne sait pas répartir une hiérarchie d'objets valeur sur plusieurs colonnes ; le JSON garde le Domain intact, et SQL Server sait le lire si besoin (pour compter les émotions, par exemple) |
+| Relations | Des clés étrangères sans propriété de navigation (le Domain ne référence que des identifiants), en `Restrict` : rien n'est supprimé en cascade |
+| Contraintes | Une lecture par utilisateur et par livre, une seule demande d'ami de A vers B, pas d'amitié avec soi-même |
+
+**Les migrations** décrivent l'évolution du schéma, étape par étape. Elles sont générées par l'outil `dotnet ef`, installé localement au dépôt (`dotnet-tools.json`) pour que tout le monde ait la même version. En développement, l'API applique les migrations en attente au démarrage. En production, on les appliquera au moment du déploiement.
+
+**En local**, Aspire lance SQL Server dans un conteneur Docker, avec un volume pour garder les données entre deux lancements, et transmet la chaîne de connexion à l'API.
+
 ## L'app mobile
 
 - **MVVM** avec CommunityToolkit.Mvvm : les écrans (vues) sont séparés de leur logique (view models), qui est testable.
@@ -112,7 +130,7 @@ Format AAC (fichier `.m4a`), **3 minutes maximum**, soit 1 à 2 Mo par vocal.
 | Niveau | Ce qu'on teste | Outils |
 |---|---|---|
 | Unitaires | Les règles de Domain (visibilité, progression de lecture…) et les cas d'usage d'Application | xUnit |
-| Intégration | L'API de bout en bout, avec une vraie base SQL Server lancée dans Docker | xUnit, Testcontainers |
+| Intégration | L'enregistrement en base de chaque entité et les contraintes, puis l'API de bout en bout, avec une vraie base SQL Server lancée dans Docker | xUnit, Testcontainers |
 | Architecture | Le respect des dépendances entre couches | NetArchTest ou ArchUnitNET (à choisir) |
 
 ## Tester sur iPhone sans Mac
