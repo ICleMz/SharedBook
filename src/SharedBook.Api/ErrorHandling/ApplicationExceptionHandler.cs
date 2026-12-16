@@ -30,6 +30,7 @@ internal sealed class ApplicationExceptionHandler(IProblemDetailsService problem
             AuthenticationFailedException => (StatusCodes.Status401Unauthorized, "Connexion refusée", exception.Message),
             NotFoundException => (StatusCodes.Status404NotFound, "Introuvable", exception.Message),
             ConflictException => (StatusCodes.Status409Conflict, "Conflit", exception.Message),
+            CatalogUnavailableException => (StatusCodes.Status503ServiceUnavailable, "Catalogue indisponible", exception.Message),
             _ => null,
         };
 

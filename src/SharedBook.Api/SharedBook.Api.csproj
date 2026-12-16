@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
+    <UserSecretsId>6c69e9d3-616a-4d17-80d9-98a88178cb60</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

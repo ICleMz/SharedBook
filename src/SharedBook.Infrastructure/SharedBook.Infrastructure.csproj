@@ -10,6 +10,12 @@
     <!-- Outils de conception d'EF Core (migrations) : utiles au développement, jamais embarqués dans l'app. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
     <PackageReference Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Les tests vérifient les adaptateurs des catalogues, qui restent internes à l'Infrastructure. -->
+    <InternalsVisibleTo Include="SharedBook.Api.IntegrationTests" />
   </ItemGroup>
 
   <ItemGroup>

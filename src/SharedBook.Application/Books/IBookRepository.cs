@@ -6,4 +6,15 @@ namespace SharedBook.Application.Books;
 public interface IBookRepository
 {
     Task<bool> ExistsAsync(BookId id, CancellationToken cancellationToken);
+
+    Task<Book?> FindAsync(BookId id, CancellationToken cancellationToken);
+
+    Task<Book?> FindByIsbnAsync(Isbn isbn, CancellationToken cancellationToken);
+
+    /// <summary>Parmi ces ISBN, ceux des livres déjà dans SharedBook, avec leur identifiant.</summary>
+    Task<IReadOnlyDictionary<Isbn, BookId>> GetIdsByIsbnAsync(
+        IReadOnlyCollection<Isbn> isbns,
+        CancellationToken cancellationToken);
+
+    void Add(Book book);
 }

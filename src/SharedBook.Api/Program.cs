@@ -62,6 +62,7 @@ app.MapDefaultEndpoints();
 
 app.MapAuthenticationEndpoints();
 app.MapUserEndpoints();
+app.MapBookEndpoints();
 app.MapReadingEndpoints();
 app.MapReactionEndpoints();
 

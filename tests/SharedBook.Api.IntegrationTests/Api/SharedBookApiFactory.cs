@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using SharedBook.Application.Accounts;
+using SharedBook.Application.Books;
 using SharedBook.Infrastructure.Authentication;
 
 namespace SharedBook.Api.IntegrationTests.Api;
@@ -19,6 +20,8 @@ public sealed class SharedBookApiFactory(string connectionString) : WebApplicati
 
     public FakeGoogle Google { get; } = new();
 
+    public FakeCatalog Catalog { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting($"ConnectionStrings:{Infrastructure.DependencyInjection.DatabaseName}", connectionString);
@@ -27,11 +30,15 @@ public sealed class SharedBookApiFactory(string connectionString) : WebApplicati
         // Les requêtes SQL d'EF Core sont journalisées en détail : utile en développement, trop bavard dans les tests.
         builder.UseSetting("Logging:LogLevel:Microsoft.EntityFrameworkCore", "Warning");
 
-        // Google est le seul service qu'on remplace : tout le reste est le vrai.
+        // Seuls les services extérieurs sont remplacés (la connexion Google, les catalogues de livres) :
+        // tout le reste est le vrai.
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<IIdTokenValidator>();
             services.AddSingleton<IIdTokenValidator>(Google);
+
+            services.RemoveAll<IBookCatalog>();
+            services.AddSingleton<IBookCatalog>(Catalog);
         });
     }
 }

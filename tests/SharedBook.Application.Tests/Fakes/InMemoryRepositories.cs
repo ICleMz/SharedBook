@@ -20,14 +20,30 @@ internal sealed class InMemoryBookRepository : IBookRepository
 {
     public List<Book> Items { get; } = [];
 
+    /// <summary>Ajoute un livre et le renvoie : pratique pour préparer un test en une ligne.</summary>
     public Book Add(Book book)
     {
         Items.Add(book);
         return book;
     }
 
+    void IBookRepository.Add(Book book) => Add(book);
+
     public Task<bool> ExistsAsync(BookId id, CancellationToken cancellationToken) =>
         Task.FromResult(Items.Exists(book => book.Id == id));
+
+    public Task<Book?> FindAsync(BookId id, CancellationToken cancellationToken) =>
+        Task.FromResult(Items.SingleOrDefault(book => book.Id == id));
+
+    public Task<Book?> FindByIsbnAsync(Isbn isbn, CancellationToken cancellationToken) =>
+        Task.FromResult(Items.SingleOrDefault(book => book.Isbn == isbn));
+
+    public Task<IReadOnlyDictionary<Isbn, BookId>> GetIdsByIsbnAsync(
+        IReadOnlyCollection<Isbn> isbns,
+        CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<Isbn, BookId>>(Items
+            .Where(book => book.Isbn is not null && isbns.Contains(book.Isbn))
+            .ToDictionary(book => book.Isbn!, book => book.Id));
 }
 
 internal sealed class InMemoryUserRepository : IUserRepository

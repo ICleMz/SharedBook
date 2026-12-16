@@ -41,6 +41,9 @@ public sealed class SqlServerFixture : IAsyncLifetime
     /// <summary>Le faux Google utilisé par l'API de test.</summary>
     public FakeGoogle Google => Api.Google;
 
+    /// <summary>Le faux catalogue de livres utilisé par l'API de test.</summary>
+    public FakeCatalog Catalog => Api.Catalog;
+
     /// <summary>Un client HTTP qui appelle l'API démarrée en mémoire.</summary>
     public HttpClient CreateApiClient() => Api.CreateClient();
 

@@ -84,6 +84,9 @@ Tout est en C#, de l'app au serveur : l'app et l'API partagent les mêmes objets
 | Publier une réaction | `PostReactionHandler` (sans visibilité précisée, celle choisie par défaut par l'auteur) |
 | Voir les réactions d'un chapitre | `GetChapterReactionsHandler` |
 | Voir où j'en suis dans un livre | `GetReadingHandler` |
+| Chercher un livre dans les catalogues | `SearchCatalogHandler` |
+| Ajouter un livre par son ISBN | `AddBookHandler` |
+| Voir la fiche d'un livre | `GetBookHandler` |
 
 ### Les routes de l'API
 
@@ -93,6 +96,9 @@ Toutes exigent un utilisateur connecté, sauf la connexion et les contrôles de 
 |---|---|
 | `POST /auth/google`, `POST /auth/refresh`, `POST /auth/sign-out` | Connexion (voir plus bas) |
 | `GET /me` | Mon profil |
+| `GET /books/search?q=…` | Chercher un livre dans les catalogues publics |
+| `POST /books` | Ajouter un livre par son ISBN : `{ "isbn": "978-2-07-036002-4" }` (201, ou 200 s'il était déjà là) |
+| `GET /books/{bookId}` | La fiche d'un livre |
 | `POST /books/{bookId}/reading` | Commencer un livre (201) |
 | `GET /books/{bookId}/reading` | Où j'en suis dans ce livre |
 | `POST /books/{bookId}/reading/finished-chapters` | Terminer un chapitre : `{ "chapter": 4 }` |
@@ -104,6 +110,16 @@ Toutes exigent un utilisateur connecté, sauf la connexion et les contrôles de 
 - **Le JSON est lisible** : les énumérations s'écrivent en mots (`"friends"`, `"love"`), et le contenu d'une réaction porte son type : `{ "type": "emotion", "emotion": "love" }` ou `{ "type": "text", "text": "…" }`.
 - **Les endpoints restent minces** : ils traduisent la requête en commande, appellent le gestionnaire, puis traduisent le résultat. Aucune règle métier dans l'API.
 - **Les vocaux** ne sont pas encore exposés : ils arriveront avec le stockage des fichiers audio.
+
+### Le catalogue de livres
+
+| Sujet | Choix |
+|---|---|
+| Sources | **Google Books** d'abord (meilleure couverture des livres français, des résumés), **Open Library** en secours (libre, sans clé, mais peu de résumés). Chaque source est un adaptateur derrière l'interface `IBookCatalog` ; en ajouter une, c'est ajouter une classe. |
+| Clé Google Books | Sans clé d'API, Google partage un petit quota entre tous les inconnus, presque toujours épuisé (nos essais ont reçu des erreurs 429). Sans clé configurée, Google Books n'est donc pas interrogé, et Open Library répond seul. |
+| Secours | Les catalogues sont interrogés dans l'ordre ; le premier qui trouve quelque chose l'emporte. Une panne (réseau, quota, délai de 10 secondes dépassé) fait passer au suivant. Si aucun ne répond : erreur 503, « réessayez plus tard ». |
+| Ajout d'un livre | Par son **ISBN** seulement : l'API va chercher elle-même le titre, les auteurs et le résumé dans le catalogue. Personne ne peut glisser un faux titre dans SharedBook, que tous les lecteurs partagent. Un ISBN déjà présent renvoie le livre existant : tous ses lecteurs se retrouvent sur le même livre, et donc sur les mêmes réactions. |
+| Recherche | Les résultats sans ISBN sont écartés (on ne pourrait pas les ajouter). Ceux qui sont déjà dans SharedBook sont signalés, avec leur identifiant. |
 
 ### La règle de visibilité
 
@@ -188,6 +204,7 @@ Format AAC (fichier `.m4a`), **3 minutes maximum**, soit 1 à 2 Mo par vocal.
 |---|---|---|
 | Unitaires | Les règles de Domain (visibilité, progression de lecture…) et les cas d'usage d'Application. Pour ces derniers, des *fakes* (dépôts en mémoire, horloge arrêtée) remplacent la base : on vérifie l'état final plutôt que la suite des appels | xUnit |
 | Intégration | L'enregistrement en base de chaque entité et les contraintes, les cas d'usage branchés sur les vrais dépôts et le vrai conteneur d'injection, puis l'API de bout en bout (vraies requêtes HTTP, API démarrée en mémoire), avec une vraie base SQL Server lancée dans Docker. Seul Google est remplacé par un faux ; la vérification des jetons Google est testée à part, avec des jetons signés par nos propres clés RSA | xUnit, Testcontainers, WebApplicationFactory |
+| Contrat | Les adaptateurs des catalogues face aux **vrais** Google Books et Open Library, pour vérifier qu'ils comprennent toujours leurs réponses. Ils dépendent du réseau : ils ne tournent qu'à la demande, jamais dans la CI | xUnit (tests `Explicit`) |
 | Architecture | Le respect des dépendances entre couches | NetArchTest ou ArchUnitNET (à choisir) |
 
 ## Tester sur iPhone sans Mac

@@ -66,6 +66,24 @@ L'app se connecte avec Google, puis utilise les jetons de l'API (détails dans [
 - **La clé qui signe les jetons** est générée par Aspire au premier lancement et gardée sur la machine, hors du dépôt : rien à faire.
 - **Les identifiants clients Google** (console Google Cloud) se déclarent dans `Authentication:Google:ClientIds`. Ils seront créés avec l'app mobile ; d'ici là, `POST /auth/google` répond que la connexion n'est pas configurée, et les tests remplacent Google par un faux.
 
+## Le catalogue de livres
+
+Les livres viennent de Google Books, avec Open Library en secours (détails dans [architecture.md](docs/architecture.md#le-catalogue-de-livres)).
+
+Open Library fonctionne sans rien configurer. Google Books demande une clé d'API (console Google Cloud, API « Books ») ; sans elle, il n'est pas interrogé. En local, on la range dans les secrets utilisateur de l'API, hors du dépôt :
+
+```bash
+dotnet user-secrets set "Catalog:GoogleBooksApiKey" "<votre clé>" --project src/SharedBook.Api
+```
+
+Des tests « de contrat » vérifient les adaptateurs face aux vrais services. Ils dépendent du réseau et ne tournent qu'à la demande :
+
+```bash
+dotnet test --project tests/SharedBook.Api.IntegrationTests -- --explicit only
+```
+
+Pour y inclure Google Books, définir d'abord la variable d'environnement `SHAREDBOOK_GOOGLE_BOOKS_API_KEY`.
+
 ## Faire évoluer la base de données
 
 Après une modification du modèle (une entité ou sa configuration), on crée une migration :

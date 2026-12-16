@@ -38,7 +38,8 @@ Si on réussit ce moment-là, l'app a une raison d'exister. Toutes les décision
 ### Les livres
 
 - Un livre est identifié par son titre, son auteur et son ISBN, avec si possible une couverture et un résumé.
-- Ces données viennent de bases publiques (pistes : Google Books, Open Library). On ne les invente pas.
+- Ces données viennent de bases publiques (Google Books, Open Library). On ne les invente pas.
+- On cherche un livre par son titre ou son auteur, puis on l'ajoute par son ISBN (choisi dans la recherche, ou lu sur le code-barres). Le premier lecteur qui ajoute un livre le crée pour tout le monde : les suivants retrouvent le même, et donc les mêmes réactions.
 - Ces bases ne donnent quasiment jamais la liste des chapitres : le découpage est un sujet à part (voir plus bas).
 
 ### Se repérer dans le livre
@@ -147,6 +148,7 @@ Niveaux de visibilité d'une réaction, du plus restreint au plus large :
 - **Abonnements** : utiles un jour, notamment avec les réactions publiques ? On verra plus tard.
 - **Relire un livre** : nouvelle lecture qui repart du chapitre 1, ou reprise de l'ancienne ?
 - **Anti-spoil hors de la règle de base** : contenu des notifications, aperçus, courbe des émotions.
+- **Plusieurs éditions d'un même livre** : un livre est aujourd'hui une édition (un ISBN). Deux amies qui lisent « L'Étranger » en poche et en grand format ont deux livres différents, et ne voient donc pas leurs réactions respectives. Faut-il regrouper les éditions d'une même œuvre ? Les chapitres sont presque toujours identiques d'une édition à l'autre ; Open Library connaît d'ailleurs ce regroupement (« works »).
 
 ## L'existant
 

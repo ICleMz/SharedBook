@@ -19,6 +19,11 @@
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.1" />
   </ItemGroup>
 
+  <ItemGroup Label="Catalogue de livres">
+    <!-- Les clients HTTP typés (IHttpClientFactory) pour interroger Google Books et Open Library. -->
+    <PackageVersion Include="Microsoft.Extensions.Http" Version="11.0.1" />
+  </ItemGroup>
+
   <ItemGroup Label="Connexion">
     <!-- Vérifie les jetons OpenID Connect de Google (et plus tard d'Apple), et crée ceux de l'API. -->
     <PackageVersion Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" Version="8.25.0" />

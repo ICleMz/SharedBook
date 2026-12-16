@@ -14,6 +14,7 @@ using SharedBook.Application.Readings;
 using SharedBook.Application.Users;
 using SharedBook.Domain.Accounts;
 using SharedBook.Infrastructure.Authentication;
+using SharedBook.Infrastructure.Catalog;
 using SharedBook.Infrastructure.Persistence;
 using SharedBook.Infrastructure.Persistence.Repositories;
 
@@ -46,8 +47,34 @@ public static class DependencyInjection
         builder.Services.AddScoped<ISessionRepository, SessionRepository>();
 
         builder.AddAuthenticationServices();
+        builder.AddCatalogServices();
 
         return builder;
+    }
+
+    private static void AddCatalogServices(this IHostApplicationBuilder builder)
+    {
+        builder.Services.AddOptions<CatalogOptions>().BindConfiguration(CatalogOptions.SectionName);
+
+        // Des clients HTTP « typés » : IHttpClientFactory gère leurs connexions, et Aspire (ServiceDefaults)
+        // leur ajoute nouvelles tentatives et coupe-circuit. Au-delà de 10 secondes, on passe au catalogue suivant.
+        builder.Services.AddHttpClient<GoogleBooksSource>(client =>
+        {
+            client.BaseAddress = new Uri(GoogleBooksSource.BaseAddress);
+            client.Timeout = TimeSpan.FromSeconds(10);
+        });
+        builder.Services.AddHttpClient<OpenLibrarySource>(client =>
+        {
+            client.BaseAddress = new Uri(OpenLibrarySource.BaseAddress);
+            client.Timeout = TimeSpan.FromSeconds(10);
+            // Open Library demande aux applications de se présenter.
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("SharedBook/1.0");
+        });
+
+        // L'ordre d'enregistrement est l'ordre d'interrogation : Google Books d'abord, Open Library en secours.
+        builder.Services.AddScoped<IBookCatalogSource>(services => services.GetRequiredService<GoogleBooksSource>());
+        builder.Services.AddScoped<IBookCatalogSource>(services => services.GetRequiredService<OpenLibrarySource>());
+        builder.Services.AddScoped<IBookCatalog, FallbackBookCatalog>();
     }
 
     private static void AddAuthenticationServices(this IHostApplicationBuilder builder)
