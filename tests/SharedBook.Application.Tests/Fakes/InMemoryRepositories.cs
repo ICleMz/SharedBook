@@ -1,0 +1,100 @@
+using SharedBook.Application.Books;
+using SharedBook.Application.Friendships;
+using SharedBook.Application.Reactions;
+using SharedBook.Application.Readings;
+using SharedBook.Application.Users;
+using SharedBook.Domain.Books;
+using SharedBook.Domain.Friendships;
+using SharedBook.Domain.Reactions;
+using SharedBook.Domain.Readings;
+using SharedBook.Domain.Users;
+
+namespace SharedBook.Application.Tests.Fakes;
+
+// Des « fakes » : de vraies implémentations des interfaces, mais en mémoire, dans une simple liste.
+// On les préfère ici aux bibliothèques de « mocks » : les tests vérifient l'état final (la lecture
+// est-elle enregistrée ?) plutôt que la suite exacte des appels, et restent lisibles sans outil.
+// Les listes Items sont publiques pour que les tests puissent préparer les données et vérifier le résultat.
+
+internal sealed class InMemoryBookRepository : IBookRepository
+{
+    public List<Book> Items { get; } = [];
+
+    public Book Add(Book book)
+    {
+        Items.Add(book);
+        return book;
+    }
+
+    public Task<bool> ExistsAsync(BookId id, CancellationToken cancellationToken) =>
+        Task.FromResult(Items.Exists(book => book.Id == id));
+}
+
+internal sealed class InMemoryUserRepository : IUserRepository
+{
+    public List<User> Items { get; } = [];
+
+    public User Add(User user)
+    {
+        Items.Add(user);
+        return user;
+    }
+
+    public Task<User?> FindAsync(UserId id, CancellationToken cancellationToken) =>
+        Task.FromResult(Items.SingleOrDefault(user => user.Id == id));
+
+    public Task<IReadOnlyDictionary<UserId, string>> GetDisplayNamesAsync(
+        IReadOnlyCollection<UserId> ids,
+        CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<UserId, string>>(Items
+            .Where(user => ids.Contains(user.Id))
+            .ToDictionary(user => user.Id, user => user.DisplayName));
+}
+
+internal sealed class InMemoryReadingRepository : IReadingRepository
+{
+    public List<Reading> Items { get; } = [];
+
+    public Task<Reading?> FindAsync(UserId readerId, BookId bookId, CancellationToken cancellationToken) =>
+        Task.FromResult(Items.SingleOrDefault(reading => reading.UserId == readerId && reading.BookId == bookId));
+
+    public void Add(Reading reading) => Items.Add(reading);
+}
+
+internal sealed class InMemoryReactionRepository : IReactionRepository
+{
+    public List<Reaction> Items { get; } = [];
+
+    public void Add(Reaction reaction) => Items.Add(reaction);
+
+    public Task<IReadOnlyList<Reaction>> ListByChapterAsync(
+        BookId bookId,
+        int chapter,
+        IReadOnlyCollection<UserId> authorIds,
+        CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Reaction>>(Items
+            .Where(reaction => reaction.BookId == bookId
+                && reaction.Chapter == chapter
+                && authorIds.Contains(reaction.AuthorId))
+            .ToList());
+}
+
+internal sealed class InMemoryFriendshipRepository : IFriendshipRepository
+{
+    public List<Friendship> Items { get; } = [];
+
+    /// <summary>Rend deux utilisateurs amis : l'un envoie la demande, l'autre l'accepte.</summary>
+    public void AddFriends(UserId user, UserId otherUser)
+    {
+        var friendship = Friendship.Request(user, otherUser, TestData.Now);
+        friendship.Accept(otherUser, TestData.Now);
+        Items.Add(friendship);
+    }
+
+    public Task<IReadOnlySet<UserId>> GetFriendIdsAsync(UserId userId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlySet<UserId>>(Items
+            .Where(friendship => friendship.Status == FriendshipStatus.Accepted
+                && (friendship.RequesterId == userId || friendship.AddresseeId == userId))
+            .Select(friendship => friendship.RequesterId == userId ? friendship.AddresseeId : friendship.RequesterId)
+            .ToHashSet());
+}

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SharedBook.Application.Common;
 using SharedBook.Domain.Books;
 using SharedBook.Domain.Friendships;
 using SharedBook.Domain.Reactions;
@@ -12,7 +13,11 @@ namespace SharedBook.Infrastructure.Persistence;
 /// La porte d'entrée vers la base de données. EF Core traduit les entités du Domain en tables,
 /// grâce aux configurations du dossier Configurations.
 /// </summary>
-public sealed class SharedBookDbContext(DbContextOptions<SharedBookDbContext> options) : DbContext(options)
+/// <remarks>
+/// C'est aussi l'unité de travail des cas d'usage : EF Core suit déjà tous les objets chargés ou ajoutés,
+/// et SaveChanges les enregistre en une seule transaction.
+/// </remarks>
+public sealed class SharedBookDbContext(DbContextOptions<SharedBookDbContext> options) : DbContext(options), IUnitOfWork
 {
     public DbSet<User> Users => Set<User>();
 
@@ -23,6 +28,10 @@ public sealed class SharedBookDbContext(DbContextOptions<SharedBookDbContext> op
     public DbSet<Reaction> Reactions => Set<Reaction>();
 
     public DbSet<Friendship> Friendships => Set<Friendship>();
+
+    // Implémentation explicite : SaveChangesAsync de EF Core renvoie le nombre de lignes modifiées,
+    // un détail qui n'intéresse pas l'Application.
+    Task IUnitOfWork.SaveChangesAsync(CancellationToken cancellationToken) => SaveChangesAsync(cancellationToken);
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(SharedBookDbContext).Assembly);

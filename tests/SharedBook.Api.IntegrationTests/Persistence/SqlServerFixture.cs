@@ -1,4 +1,9 @@
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using SharedBook.Application;
+using SharedBook.Infrastructure;
 using SharedBook.Infrastructure.Persistence;
 using Testcontainers.MsSql;
 
@@ -15,22 +20,84 @@ public sealed class SqlServerFixture : IAsyncLifetime
     private readonly MsSqlContainer _container =
         new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
 
+    private ServiceProvider? _services;
+
+    // Testcontainers donne une connexion à la base système « master » : on utilise plutôt une base dédiée.
+    private string ConnectionString =>
+        new SqlConnectionStringBuilder(_container.GetConnectionString())
+        {
+            InitialCatalog = Infrastructure.DependencyInjection.DatabaseName,
+        }.ConnectionString;
+
+    private ServiceProvider Services =>
+        _services ?? throw new InvalidOperationException("La fixture n'a pas encore été initialisée.");
+
     /// <summary>Crée un DbContext neuf, connecté à la base de test.</summary>
     public SharedBookDbContext CreateDbContext() =>
         new(new DbContextOptionsBuilder<SharedBookDbContext>()
-            .UseSqlServer(_container.GetConnectionString())
+            .UseSqlServer(ConnectionString)
             .Options);
+
+    /// <summary>Enregistre ces entités directement en base, pour préparer un test.</summary>
+    public async Task SaveAsync(params object[] entities)
+    {
+        await using var dbContext = CreateDbContext();
+        dbContext.AddRange(entities);
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>
+    /// Ouvre une « portée » d'injection de dépendances : l'équivalent d'une requête HTTP,
+    /// avec son propre DbContext.
+    /// </summary>
+    public AsyncServiceScope CreateScope() => Services.CreateAsyncScope();
+
+    /// <summary>Exécute un cas d'usage comme le fera l'API : dans sa propre portée, avec les vrais services.</summary>
+    public async Task<TResult> RunAsync<THandler, TResult>(Func<THandler, Task<TResult>> useCase)
+        where THandler : notnull
+    {
+        await using var scope = CreateScope();
+        return await useCase(scope.ServiceProvider.GetRequiredService<THandler>());
+    }
+
+    /// <inheritdoc cref="RunAsync{THandler, TResult}"/>
+    public async Task RunAsync<THandler>(Func<THandler, Task> useCase)
+        where THandler : notnull
+    {
+        await using var scope = CreateScope();
+        await useCase(scope.ServiceProvider.GetRequiredService<THandler>());
+    }
 
     public async ValueTask InitializeAsync()
     {
         await _container.StartAsync(TestContext.Current.CancellationToken);
 
         // Les tests passent par les vraies migrations : si une migration est fausse, ils échouent.
-        await using var dbContext = CreateDbContext();
-        await dbContext.Database.MigrateAsync(TestContext.Current.CancellationToken);
+        await using (var dbContext = CreateDbContext())
+        {
+            await dbContext.Database.MigrateAsync(TestContext.Current.CancellationToken);
+        }
+
+        // Les mêmes enregistrements que dans Program.cs, sans la partie HTTP.
+        var builder = Host.CreateEmptyApplicationBuilder(settings: null);
+        builder.Configuration[$"ConnectionStrings:{Infrastructure.DependencyInjection.DatabaseName}"] = ConnectionString;
+        builder.Services.AddApplication();
+        builder.AddInfrastructure();
+
+        // ValidateOnBuild vérifie dès maintenant que chaque service enregistré peut être construit.
+        _services = builder.Services.BuildServiceProvider(
+            new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
     }
 
-    public async ValueTask DisposeAsync() => await _container.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        if (_services is not null)
+        {
+            await _services.DisposeAsync();
+        }
+
+        await _container.DisposeAsync();
+    }
 }
 
 /// <summary>Les classes de tests marquées [Collection(DatabaseCollection.Name)] partagent le même SQL Server.</summary>

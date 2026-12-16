@@ -1,3 +1,4 @@
+using SharedBook.Application;
 using SharedBook.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -5,7 +6,8 @@ var builder = WebApplication.CreateBuilder(args);
 // Réglages communs fournis par Aspire : logs, traces, métriques, contrôles de santé.
 builder.AddServiceDefaults();
 
-// Base de données et services techniques.
+// Les cas d'usage, puis la base de données et les services techniques dont ils ont besoin.
+builder.Services.AddApplication();
 builder.AddInfrastructure();
 
 builder.Services.AddOpenApi();

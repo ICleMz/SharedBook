@@ -148,12 +148,7 @@ public sealed class PersistenceTests(SqlServerFixture database)
         await Assert.ThrowsAsync<DbUpdateException>(() => SaveAsync(Friendship.Request(lea.Id, manon.Id, Now)));
     }
 
-    private async Task SaveAsync(params object[] entities)
-    {
-        await using var dbContext = database.CreateDbContext();
-        dbContext.AddRange(entities);
-        await dbContext.SaveChangesAsync(CancellationToken);
-    }
+    private Task SaveAsync(params object[] entities) => database.SaveAsync(entities);
 
     private async Task<(User User, Book Book)> CreateUserAndBookAsync()
     {

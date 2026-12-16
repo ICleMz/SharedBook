@@ -21,6 +21,9 @@ public sealed class LayerDependencyTests
         { "SharedBook.Application", "SharedBook.Api" },
         { "SharedBook.Application", "SharedBook.Contracts" },
 
+        // L'Application ne connaît pas EF Core : elle passe par ses propres interfaces (dépôts, unité de travail).
+        { "SharedBook.Application", "Microsoft.EntityFrameworkCore" },
+
         // L'Infrastructure ne connaît pas le HTTP.
         { "SharedBook.Infrastructure", "SharedBook.Api" },
     };

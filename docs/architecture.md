@@ -63,6 +63,23 @@ Tout est en C#, de l'app au serveur : l'app et l'API partagent les mêmes objets
 - **Des entités qui protègent leurs règles** : on ne modifie pas une propriété directement, on appelle une méthode (`FinishChapter`, `Accept`…) qui vérifie la règle et lève une `DomainException` si elle n'est pas respectée.
 - **Pas d'horloge dans le Domain** : la date courante est passée en paramètre, pour que les tests soient reproductibles.
 
+### La couche Application
+
+- **Un cas d'usage = une commande + un gestionnaire.** `StartReadingCommand` décrit la demande, `StartReadingHandler` l'exécute : il charge les objets, appelle le Domain (qui applique les règles), puis enregistre. Pas de MediatR : l'API appellera directement le gestionnaire.
+- **Des dépôts** (*repositories*) : des interfaces déclarées dans Application (`IReadingRepository`…), implémentées avec EF Core dans Infrastructure. Ils ne proposent que ce dont les cas d'usage ont besoin.
+- **Une unité de travail** (`IUnitOfWork`) : les dépôts préparent les changements, un seul `SaveChangesAsync` les enregistre ensemble. C'est le DbContext qui joue ce rôle.
+- **L'horloge** est un `TimeProvider`, fourni par .NET et injecté dans les gestionnaires : les tests le remplacent par une horloge arrêtée.
+- **L'utilisateur courant** est passé dans la commande (`ReaderId`, `AuthorId`). C'est l'API qui le lira dans le jeton de connexion.
+- **Les erreurs** sont des exceptions typées, que l'API traduira en réponses HTTP : `NotFoundException` (un livre ou une lecture introuvable, 404), `ConflictException` (un livre déjà commencé, 409), `DomainException` (une règle métier enfreinte, 400).
+
+| Cas d'usage | Gestionnaire |
+|---|---|
+| Commencer un livre | `StartReadingHandler` |
+| Terminer un chapitre | `FinishChapterHandler` |
+| Terminer le livre | `FinishBookHandler` |
+| Publier une réaction | `PostReactionHandler` (sans visibilité précisée, celle choisie par défaut par l'auteur) |
+| Voir les réactions d'un chapitre | `GetChapterReactionsHandler` |
+
 ### La règle de visibilité
 
 C'est le cœur métier, elle vit dans Domain :
@@ -73,7 +90,7 @@ Pour un livre donné, les réactions visibles sont celles :
 - placées à un chapitre **inférieur ou égal** au dernier chapitre que j'ai terminé ;
 - **et** dont je suis l'auteur, ou dont la visibilité est « Mes amis » et dont l'auteur est mon ami.
 
-La règle est testée unitairement dans Domain. Elle est traduite en requête SQL par EF Core dans Infrastructure, pour ne pas charger toutes les réactions en mémoire.
+La règle est testée unitairement dans Domain, et n'est écrite qu'à cet endroit. Pour afficher les réactions d'un chapitre, la base fait un premier tri (ce livre, ce chapitre, mes amis et moi), ce qui évite de tout charger ; la règle du Domain tranche ensuite, réaction par réaction. La traduire en SQL l'aurait dupliquée, avec le risque de voir les deux versions diverger.
 
 ## La base de données
 
@@ -129,8 +146,8 @@ Format AAC (fichier `.m4a`), **3 minutes maximum**, soit 1 à 2 Mo par vocal.
 
 | Niveau | Ce qu'on teste | Outils |
 |---|---|---|
-| Unitaires | Les règles de Domain (visibilité, progression de lecture…) et les cas d'usage d'Application | xUnit |
-| Intégration | L'enregistrement en base de chaque entité et les contraintes, puis l'API de bout en bout, avec une vraie base SQL Server lancée dans Docker | xUnit, Testcontainers |
+| Unitaires | Les règles de Domain (visibilité, progression de lecture…) et les cas d'usage d'Application. Pour ces derniers, des *fakes* (dépôts en mémoire, horloge arrêtée) remplacent la base : on vérifie l'état final plutôt que la suite des appels | xUnit |
+| Intégration | L'enregistrement en base de chaque entité et les contraintes, les cas d'usage branchés sur les vrais dépôts et le vrai conteneur d'injection, puis l'API de bout en bout, avec une vraie base SQL Server lancée dans Docker | xUnit, Testcontainers |
 | Architecture | Le respect des dépendances entre couches | NetArchTest ou ArchUnitNET (à choisir) |
 
 ## Tester sur iPhone sans Mac

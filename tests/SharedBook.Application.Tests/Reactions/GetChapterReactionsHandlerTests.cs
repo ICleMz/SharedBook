@@ -1,0 +1,123 @@
+using SharedBook.Application.Reactions;
+using SharedBook.Application.Tests.Fakes;
+using SharedBook.Domain.Books;
+using SharedBook.Domain.Reactions;
+using SharedBook.Domain.Users;
+using static SharedBook.Application.Tests.TestData;
+
+namespace SharedBook.Application.Tests.Reactions;
+
+/// <summary>
+/// La règle de visibilité est déjà testée en détail dans le Domain. Ici, on vérifie que le cas d'usage
+/// lui donne les bonnes informations (la lecture de Léa, ses amis) et présente bien le résultat.
+/// </summary>
+public sealed class GetChapterReactionsHandlerTests
+{
+    private readonly InMemoryUserRepository _users = new();
+    private readonly InMemoryReadingRepository _readings = new();
+    private readonly InMemoryReactionRepository _reactions = new();
+    private readonly InMemoryFriendshipRepository _friendships = new();
+    private readonly GetChapterReactionsHandler _handler;
+
+    // Léa consulte les réactions. Manon est son amie, Chloé ne l'est pas.
+    private readonly User _lea;
+    private readonly User _manon;
+    private readonly User _chloe;
+    private readonly BookId _bookId = BookId.New();
+
+    public GetChapterReactionsHandlerTests()
+    {
+        _handler = new GetChapterReactionsHandler(_readings, _friendships, _reactions, _users);
+
+        _lea = _users.Add(User.Create("Léa"));
+        _manon = _users.Add(User.Create("Manon"));
+        _chloe = _users.Add(User.Create("Chloé"));
+        _friendships.AddFriends(_lea.Id, _manon.Id);
+    }
+
+    [Fact]
+    public async Task Handle_ChapterFinished_ShowsFriendsReactions()
+    {
+        LeaHasFinished(chapter: 3);
+        var reaction = Post(_manon, chapter: 3);
+
+        var result = await GetReactionsAsync(chapter: 3);
+
+        var shown = Assert.Single(result);
+        Assert.Equal(reaction.Id, shown.Id);
+        Assert.Equal(_manon.Id, shown.AuthorId);
+        Assert.Equal("Manon", shown.AuthorName);
+        Assert.Equal(reaction.Content, shown.Content);
+    }
+
+    [Fact]
+    public async Task Handle_ChapterNotFinished_HidesFriendsReactions()
+    {
+        LeaHasFinished(chapter: 2);
+        Post(_manon, chapter: 3);
+
+        Assert.Empty(await GetReactionsAsync(chapter: 3));
+    }
+
+    [Fact]
+    public async Task Handle_ChapterNotFinished_StillShowsOwnReactions()
+    {
+        LeaHasFinished(chapter: 2);
+        var ownReaction = Post(_lea, chapter: 3);
+
+        var shown = Assert.Single(await GetReactionsAsync(chapter: 3));
+
+        Assert.Equal(ownReaction.Id, shown.Id);
+    }
+
+    [Fact]
+    public async Task Handle_HidesPrivateReactionsAndNonFriends()
+    {
+        LeaHasFinished(chapter: 3);
+        Post(_manon, chapter: 3, ReactionVisibility.Private);
+        Post(_chloe, chapter: 3);
+
+        Assert.Empty(await GetReactionsAsync(chapter: 3));
+    }
+
+    [Fact]
+    public async Task Handle_BookNotStarted_ShowsNothing()
+    {
+        Post(_manon, chapter: 1);
+
+        Assert.Empty(await GetReactionsAsync(chapter: 1));
+    }
+
+    [Fact]
+    public async Task Handle_ReturnsReactionsInChronologicalOrder()
+    {
+        LeaHasFinished(chapter: 3);
+        var latest = Post(_manon, chapter: 3, postedAt: Now.AddHours(2));
+        var earliest = Post(_lea, chapter: 3, postedAt: Now);
+        var middle = Post(_manon, chapter: 3, postedAt: Now.AddHours(1));
+
+        var result = await GetReactionsAsync(chapter: 3);
+
+        ReactionId[] expected = [earliest.Id, middle.Id, latest.Id];
+        Assert.Equal(expected, result.Select(reaction => reaction.Id));
+    }
+
+    private void LeaHasFinished(int chapter) => _readings.Add(ReadingAt(_lea.Id, _bookId, chapter));
+
+    /// <summary>Publie une réaction de cet auteur, qui est en train de lire ce chapitre.</summary>
+    private Reaction Post(
+        User author,
+        int chapter,
+        ReactionVisibility visibility = ReactionVisibility.Friends,
+        DateTimeOffset? postedAt = null)
+    {
+        // La lecture de l'auteur ne sert qu'à créer la réaction : seule celle de Léa compte pour la visibilité.
+        var authorReading = ReadingAt(author.Id, _bookId, lastFinishedChapter: chapter - 1);
+        var reaction = Reaction.Create(authorReading, chapter, new EmotionContent(Emotion.Love), visibility, postedAt ?? Now);
+        _reactions.Add(reaction);
+        return reaction;
+    }
+
+    private Task<IReadOnlyList<ChapterReaction>> GetReactionsAsync(int chapter) =>
+        _handler.HandleAsync(new GetChapterReactionsQuery(_lea.Id, _bookId, chapter), Cancellation);
+}
