@@ -71,7 +71,9 @@ public sealed class BookApiTests(SqlServerFixture database)
         Assert.Equal(HttpStatusCode.OK, manonsAnswer.StatusCode); // déjà dans SharedBook, sous une autre édition
         var manonsBook = (await manonsAnswer.Content.ReadFromJsonAsync<BookResponse>(Cancellation))!;
         Assert.Equal(leasBook.Id, manonsBook.Id);
-        Assert.Equal([pocket.Isbn.Value, hardcover.Isbn.Value], manonsBook.Isbns.Order());
+        // Les ISBN sont tirés au hasard : on compare sans tenir compte de l'ordre.
+        string[] bothEditions = [pocket.Isbn.Value, hardcover.Isbn.Value];
+        Assert.Equal(bothEditions.Order(), manonsBook.Isbns.Order());
 
         // Et donc les mêmes réactions : Manon réagit au chapitre 1, Léa la découvre en le terminant.
         foreach (var reader in new[] { lea, manon })
