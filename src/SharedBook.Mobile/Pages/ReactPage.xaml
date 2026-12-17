@@ -13,14 +13,8 @@
                     <FlexLayout BindableLayout.ItemsSource="{Binding Chapters}">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="vm:ChapterOption">
-                                <Border Style="{StaticResource Card}" FlexLayout.Grow="1" FlexLayout.Basis="0" Margin="0,0,8,0"
-                                        Padding="8,10" StrokeThickness="1.5" StrokeShape="RoundRectangle 14">
-                                    <Border.Triggers>
-                                        <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
-                                            <Setter Property="BackgroundColor" Value="{StaticResource CoralTint}" />
-                                            <Setter Property="Stroke" Value="{StaticResource Coral}" />
-                                        </DataTrigger>
-                                    </Border.Triggers>
+                                <Border Style="{Binding IsSelected, Converter={StaticResource ChoiceCardStyle}}" FlexLayout.Grow="1" FlexLayout.Basis="0" Margin="0,0,8,0"
+                                        Padding="8,10" StrokeShape="RoundRectangle 14">
                                     <Border.GestureRecognizers>
                                         <TapGestureRecognizer Command="{Binding SelectChapterCommand, Source={RelativeSource AncestorType={x:Type vm:ReactViewModel}}, x:DataType=vm:ReactViewModel}"
                                                               CommandParameter="{Binding .}" />
@@ -35,48 +29,25 @@
                     </FlexLayout>
                 </VerticalStackLayout>
 
-                <Border BackgroundColor="{StaticResource GreenTint}" StrokeThickness="0" StrokeShape="RoundRectangle 12" Padding="4">
+                <Border BackgroundColor="{DynamicResource GreenTint}" StrokeThickness="0" StrokeShape="RoundRectangle 12" Padding="4">
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
-                        <Button Text="Une émotion" Style="{StaticResource TabButton}" Command="{Binding ShowEmotionsCommand}">
-                            <Button.Triggers>
-                                <DataTrigger TargetType="Button" Binding="{Binding IsEmotionMode}" Value="True">
-                                    <Setter Property="BackgroundColor" Value="{StaticResource Surface}" />
-                                </DataTrigger>
-                            </Button.Triggers>
-                        </Button>
-                        <Button Grid.Column="1" Text="Des mots" Style="{StaticResource TabButton}" Command="{Binding ShowTextCommand}">
-                            <Button.Triggers>
-                                <DataTrigger TargetType="Button" Binding="{Binding IsTextMode}" Value="True">
-                                    <Setter Property="BackgroundColor" Value="{StaticResource Surface}" />
-                                </DataTrigger>
-                            </Button.Triggers>
-                        </Button>
+                        <Button Text="Une émotion" Style="{Binding IsEmotionMode, Converter={StaticResource TabButtonStyle}}" Command="{Binding ShowEmotionsCommand}" />
+                        <Button Grid.Column="1" Text="Des mots" Style="{Binding IsTextMode, Converter={StaticResource TabButtonStyle}}" Command="{Binding ShowTextCommand}" />
                     </Grid>
                 </Border>
 
                 <FlexLayout BindableLayout.ItemsSource="{Binding EmotionOptions}" IsVisible="{Binding IsEmotionMode}">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="vm:EmotionOption">
-                            <Border Style="{StaticResource Card}" FlexLayout.Grow="1" FlexLayout.Basis="0" Margin="3"
-                                    Padding="2,12" StrokeThickness="1.5" SemanticProperties.Description="{Binding Label}">
-                                <Border.Triggers>
-                                    <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
-                                        <Setter Property="BackgroundColor" Value="{StaticResource CoralTint}" />
-                                        <Setter Property="Stroke" Value="{StaticResource Coral}" />
-                                    </DataTrigger>
-                                </Border.Triggers>
+                            <Border Style="{Binding IsSelected, Converter={StaticResource ChoiceCardStyle}}" FlexLayout.Grow="1" FlexLayout.Basis="0" Margin="3"
+                                    Padding="2,12" SemanticProperties.Description="{Binding Label}">
                                 <Border.GestureRecognizers>
                                     <TapGestureRecognizer Command="{Binding SelectEmotionCommand, Source={RelativeSource AncestorType={x:Type vm:ReactViewModel}}, x:DataType=vm:ReactViewModel}"
                                                           CommandParameter="{Binding .}" />
                                 </Border.GestureRecognizers>
                                 <VerticalStackLayout Spacing="6">
-                                    <controls:EmotionIcon Emotion="{Binding Emotion}" Color="{StaticResource Ink}" HorizontalOptions="Center">
-                                        <controls:EmotionIcon.Triggers>
-                                            <DataTrigger TargetType="controls:EmotionIcon" Binding="{Binding IsSelected}" Value="True">
-                                                <Setter Property="Color" Value="{StaticResource Coral}" />
-                                            </DataTrigger>
-                                        </controls:EmotionIcon.Triggers>
-                                    </controls:EmotionIcon>
+                                    <controls:EmotionIcon Emotion="{Binding Emotion}" HorizontalOptions="Center"
+                                                          Style="{Binding IsSelected, Converter={StaticResource EmotionGlyphStyle}}" />
                                     <Label Text="{Binding Label}" Style="{StaticResource Strong}" FontSize="12" HorizontalTextAlignment="Center" />
                                 </VerticalStackLayout>
                             </Border>
@@ -91,22 +62,10 @@
                 <VerticalStackLayout Spacing="8">
                     <Label Text="Qui pourra la voir ?" Style="{StaticResource SectionHeader}" />
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                        <Button Text="Mes amis" Style="{StaticResource ChoiceButton}" Command="{Binding ShareWithFriendsCommand}">
-                            <Button.Triggers>
-                                <DataTrigger TargetType="Button" Binding="{Binding IsForFriends}" Value="True">
-                                    <Setter Property="BackgroundColor" Value="{StaticResource CoralTint}" />
-                                    <Setter Property="BorderColor" Value="{StaticResource Coral}" />
-                                </DataTrigger>
-                            </Button.Triggers>
-                        </Button>
-                        <Button Grid.Column="1" Text="Moi uniquement" Style="{StaticResource ChoiceButton}" Command="{Binding KeepPrivateCommand}">
-                            <Button.Triggers>
-                                <DataTrigger TargetType="Button" Binding="{Binding IsForFriends}" Value="False">
-                                    <Setter Property="BackgroundColor" Value="{StaticResource CoralTint}" />
-                                    <Setter Property="BorderColor" Value="{StaticResource Coral}" />
-                                </DataTrigger>
-                            </Button.Triggers>
-                        </Button>
+                        <Button Text="Mes amis" Style="{Binding IsForFriends, Converter={StaticResource ChoiceButtonStyle}}"
+                                Command="{Binding ShareWithFriendsCommand}" />
+                        <Button Grid.Column="1" Text="Moi uniquement" Command="{Binding KeepPrivateCommand}"
+                                Style="{Binding IsForFriends, Converter={StaticResource ChoiceButtonStyle}, ConverterParameter=False}" />
                     </Grid>
                     <Label Text="{Binding VisibilityHelp}" Style="{StaticResource MutedLabel}" />
                 </VerticalStackLayout>

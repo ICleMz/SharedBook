@@ -4,28 +4,28 @@
              Shell.NavBarIsVisible="False"
              Shell.TabBarIsVisible="False"
              HideSoftInputOnTapped="True"
-             BackgroundColor="{StaticResource Ink}">
+             BackgroundColor="{DynamicResource InkBackground}">
 
     <Grid>
         <!-- Le ruban marque-page, signature de SharedBook. -->
-        <Path Data="M0 0h56v236l-28-24-28 24z" Fill="{StaticResource Coral}" Aspect="Uniform"
+        <Path Data="M0 0h56v236l-28-24-28 24z" Fill="{DynamicResource Coral}" Aspect="Uniform"
               WidthRequest="56" HeightRequest="236" HorizontalOptions="End" VerticalOptions="Start" Margin="0,0,48,0" />
 
         <ScrollView>
             <VerticalStackLayout Padding="28,260,28,32" Spacing="18">
                 <Label Text="SharedBook" FontFamily="{StaticResource FontTitle}" FontSize="44"
-                       TextColor="{StaticResource OnInk}" SemanticProperties.HeadingLevel="Level1" />
+                       TextColor="{DynamicResource OnInk}" SemanticProperties.HeadingLevel="Level1" />
                 <Label Text="Lis à ton rythme.&#10;Retrouve tes amis au bon chapitre." FontFamily="{StaticResource FontTitle}"
-                       FontSize="22" TextColor="{StaticResource OnInk}" />
+                       FontSize="22" TextColor="{DynamicResource OnInk}" />
                 <Label Text="Laisse une réaction là où tu en es. Tes amis la découvriront en arrivant au même chapitre, même des mois plus tard."
-                       FontSize="15" TextColor="{StaticResource OnInkMuted}" />
+                       FontSize="15" TextColor="{DynamicResource OnInkMuted}" />
 
                 <Button Text="Continuer avec Google" Style="{StaticResource SurfaceButton}" IsEnabled="False" Margin="0,16,0,0" />
                 <Label Text="La connexion Google arrivera avec les identifiants Google Cloud."
-                       FontSize="13" TextColor="{StaticResource OnInkMuted}" HorizontalTextAlignment="Center" />
+                       FontSize="13" TextColor="{DynamicResource OnInkMuted}" HorizontalTextAlignment="Center" />
 
                 <Label Text="Connexion de développement" Style="{StaticResource SectionHeader}"
-                       TextColor="{StaticResource OnInkMuted}" Margin="0,18,0,0" />
+                       TextColor="{DynamicResource OnInkMuted}" Margin="0,18,0,0" />
                 <HorizontalStackLayout BindableLayout.ItemsSource="{Binding DemoReaders}" Spacing="8">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="x:String">
@@ -42,9 +42,9 @@
                     <Button Grid.Column="1" Text="Entrer" Command="{Binding SignInWithNameCommand}" />
                 </Grid>
 
-                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="{StaticResource OnInk}" />
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="{DynamicResource OnInk}" />
                 <Label Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={StaticResource IsNotNull}}"
-                       Style="{StaticResource ErrorText}" TextColor="{StaticResource ErrorOnInk}" />
+                       Style="{StaticResource ErrorText}" TextColor="{DynamicResource ErrorOnInk}" />
             </VerticalStackLayout>
         </ScrollView>
     </Grid>

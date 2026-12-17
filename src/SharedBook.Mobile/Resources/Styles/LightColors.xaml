@@ -1,10 +1,13 @@
-﻿<ResourceDictionary>
+﻿<ResourceDictionary x:Class="SharedBook.Mobile.Resources.Styles.LightColors">
 
     <!--
-      La palette « Reliure & marque-page », celle de la maquette :
+      La palette « Reliure & marque-page », celle de la maquette, en mode clair :
       un vert encre (la reliure), un fond clair, et un seul accent corail (le ruban marque-page).
-      Les écrans n'utilisent jamais une couleur écrite en dur : toujours une de celles-ci.
+      Les écrans n'utilisent jamais une couleur écrite en dur : toujours une de celles-ci, en DynamicResource,
+      pour suivre le passage au mode sombre (DarkColors.xaml a exactement les mêmes clés).
     -->
+
+    <!-- Le texte principal, et les bordures qui l'accompagnent. -->
     <Color x:Key="Ink">#16302B</Color>
     <Color x:Key="Ground">#F3F5F4</Color>
     <Color x:Key="Surface">#FFFFFF</Color>
@@ -15,6 +18,9 @@
     <Color x:Key="Coral">#C9432C</Color>
     <Color x:Key="CoralTint">#FBE6E1</Color>
     <Color x:Key="CoralInk">#6E2A1D</Color>
+
+    <!-- Les panneaux vert encre (connexion, révélation, prochain arrêt, code ami), et ce qu'on écrit dessus. -->
+    <Color x:Key="InkBackground">#16302B</Color>
     <Color x:Key="InkPill">#24453E</Color>
     <Color x:Key="OnInk">#F3F5F4</Color>
     <Color x:Key="OnInkMuted">#B9CCC5</Color>

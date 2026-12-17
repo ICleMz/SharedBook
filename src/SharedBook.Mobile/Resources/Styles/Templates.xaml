@@ -16,7 +16,7 @@
                         <Label Text="{Binding AuthorName}" Style="{StaticResource Strong}" />
                         <Label Text="{Binding When}" Style="{StaticResource MutedLabel}" FontSize="12" />
                     </VerticalStackLayout>
-                    <controls:EmotionIcon Grid.Column="2" Emotion="{Binding Emotion}" Color="{StaticResource Coral}"
+                    <controls:EmotionIcon Grid.Column="2" Emotion="{Binding Emotion}" Color="{DynamicResource Coral}"
                                           IsVisible="{Binding HasEmotion}" WidthRequest="30" HeightRequest="30" />
                 </Grid>
                 <Label Text="{Binding Text, StringFormat='« {0} »'}" IsVisible="{Binding HasText}"

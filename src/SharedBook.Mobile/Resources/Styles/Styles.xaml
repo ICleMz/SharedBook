@@ -13,38 +13,38 @@
 
     <!-- Les pages -->
     <Style TargetType="Page" ApplyToDerivedTypes="True">
-        <Setter Property="BackgroundColor" Value="{StaticResource Ground}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource Ground}" />
     </Style>
 
     <Style TargetType="Shell" ApplyToDerivedTypes="True">
-        <Setter Property="Shell.BackgroundColor" Value="{StaticResource Ground}" />
-        <Setter Property="Shell.ForegroundColor" Value="{StaticResource Ink}" />
-        <Setter Property="Shell.TitleColor" Value="{StaticResource Ink}" />
+        <Setter Property="Shell.BackgroundColor" Value="{DynamicResource Ground}" />
+        <Setter Property="Shell.ForegroundColor" Value="{DynamicResource Ink}" />
+        <Setter Property="Shell.TitleColor" Value="{DynamicResource Ink}" />
         <Setter Property="Shell.NavBarHasShadow" Value="False" />
-        <Setter Property="Shell.TabBarBackgroundColor" Value="{StaticResource Surface}" />
-        <Setter Property="Shell.TabBarForegroundColor" Value="{StaticResource Coral}" />
-        <Setter Property="Shell.TabBarTitleColor" Value="{StaticResource Coral}" />
-        <Setter Property="Shell.TabBarUnselectedColor" Value="{StaticResource Muted}" />
+        <Setter Property="Shell.TabBarBackgroundColor" Value="{DynamicResource Surface}" />
+        <Setter Property="Shell.TabBarForegroundColor" Value="{DynamicResource Coral}" />
+        <Setter Property="Shell.TabBarTitleColor" Value="{DynamicResource Coral}" />
+        <Setter Property="Shell.TabBarUnselectedColor" Value="{DynamicResource Muted}" />
     </Style>
 
     <!-- Les textes -->
     <Style TargetType="Label">
         <Setter Property="FontFamily" Value="{StaticResource FontBody}" />
         <Setter Property="FontSize" Value="15" />
-        <Setter Property="TextColor" Value="{StaticResource Ink}" />
+        <Setter Property="TextColor" Value="{DynamicResource Ink}" />
     </Style>
 
     <Style x:Key="TitleLarge" TargetType="Label">
         <Setter Property="FontFamily" Value="{StaticResource FontTitle}" />
         <Setter Property="FontSize" Value="30" />
-        <Setter Property="TextColor" Value="{StaticResource Ink}" />
+        <Setter Property="TextColor" Value="{DynamicResource Ink}" />
         <Setter Property="SemanticProperties.HeadingLevel" Value="Level1" />
     </Style>
 
     <Style x:Key="TitleMedium" TargetType="Label">
         <Setter Property="FontFamily" Value="{StaticResource FontTitle}" />
         <Setter Property="FontSize" Value="19" />
-        <Setter Property="TextColor" Value="{StaticResource Ink}" />
+        <Setter Property="TextColor" Value="{DynamicResource Ink}" />
     </Style>
 
     <Style x:Key="SectionHeader" TargetType="Label">
@@ -52,34 +52,34 @@
         <Setter Property="FontSize" Value="13" />
         <Setter Property="CharacterSpacing" Value="0.6" />
         <Setter Property="TextTransform" Value="Uppercase" />
-        <Setter Property="TextColor" Value="{StaticResource Muted}" />
+        <Setter Property="TextColor" Value="{DynamicResource Muted}" />
         <Setter Property="SemanticProperties.HeadingLevel" Value="Level2" />
     </Style>
 
     <Style x:Key="MutedLabel" TargetType="Label">
         <Setter Property="FontFamily" Value="{StaticResource FontBody}" />
         <Setter Property="FontSize" Value="14" />
-        <Setter Property="TextColor" Value="{StaticResource Muted}" />
+        <Setter Property="TextColor" Value="{DynamicResource Muted}" />
     </Style>
 
     <Style x:Key="Strong" TargetType="Label">
         <Setter Property="FontFamily" Value="{StaticResource FontStrong}" />
         <Setter Property="FontSize" Value="15" />
-        <Setter Property="TextColor" Value="{StaticResource Ink}" />
+        <Setter Property="TextColor" Value="{DynamicResource Ink}" />
     </Style>
 
     <Style x:Key="ErrorText" TargetType="Label">
         <Setter Property="FontFamily" Value="{StaticResource FontStrong}" />
         <Setter Property="FontSize" Value="14" />
-        <Setter Property="TextColor" Value="{StaticResource Coral}" />
+        <Setter Property="TextColor" Value="{DynamicResource Coral}" />
     </Style>
 
     <!-- Les boutons : le corail est réservé à l'action principale de l'écran -->
     <Style TargetType="Button">
         <Setter Property="FontFamily" Value="{StaticResource FontStrong}" />
         <Setter Property="FontSize" Value="16" />
-        <Setter Property="TextColor" Value="{StaticResource White}" />
-        <Setter Property="BackgroundColor" Value="{StaticResource Coral}" />
+        <Setter Property="TextColor" Value="{DynamicResource White}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource Coral}" />
         <Setter Property="CornerRadius" Value="14" />
         <Setter Property="BorderWidth" Value="0" />
         <Setter Property="MinimumHeightRequest" Value="52" />
@@ -99,20 +99,20 @@
     </Style>
 
     <Style x:Key="SecondaryButton" TargetType="Button">
-        <Setter Property="TextColor" Value="{StaticResource Ink}" />
+        <Setter Property="TextColor" Value="{DynamicResource Ink}" />
         <Setter Property="BackgroundColor" Value="Transparent" />
-        <Setter Property="BorderColor" Value="{StaticResource Ink}" />
+        <Setter Property="BorderColor" Value="{DynamicResource Ink}" />
         <Setter Property="BorderWidth" Value="1.5" />
     </Style>
 
     <Style x:Key="SurfaceButton" TargetType="Button">
-        <Setter Property="TextColor" Value="{StaticResource Ink}" />
-        <Setter Property="BackgroundColor" Value="{StaticResource Surface}" />
+        <Setter Property="TextColor" Value="{DynamicResource Ink}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource Surface}" />
     </Style>
 
     <!-- Un bouton d'un sélecteur à onglets (« Une émotion » / « Des mots ») : le choix actif devient blanc. -->
     <Style x:Key="TabButton" TargetType="Button">
-        <Setter Property="TextColor" Value="{StaticResource Ink}" />
+        <Setter Property="TextColor" Value="{DynamicResource Ink}" />
         <Setter Property="BackgroundColor" Value="Transparent" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="CornerRadius" Value="9" />
@@ -121,9 +121,9 @@
 
     <!-- Un choix parmi plusieurs (un chapitre, une visibilité) : le choix actif passe en corail clair. -->
     <Style x:Key="ChoiceButton" TargetType="Button">
-        <Setter Property="TextColor" Value="{StaticResource Ink}" />
-        <Setter Property="BackgroundColor" Value="{StaticResource Surface}" />
-        <Setter Property="BorderColor" Value="{StaticResource Line}" />
+        <Setter Property="TextColor" Value="{DynamicResource Ink}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource Surface}" />
+        <Setter Property="BorderColor" Value="{DynamicResource Line}" />
         <Setter Property="BorderWidth" Value="1.5" />
         <Setter Property="FontSize" Value="15" />
         <Setter Property="CornerRadius" Value="12" />
@@ -131,23 +131,23 @@
     </Style>
 
     <Style x:Key="LinkButton" TargetType="Button">
-        <Setter Property="TextColor" Value="{StaticResource Ink}" />
+        <Setter Property="TextColor" Value="{DynamicResource Ink}" />
         <Setter Property="BackgroundColor" Value="Transparent" />
         <Setter Property="MinimumHeightRequest" Value="44" />
     </Style>
 
     <!-- Les cartes et les champs -->
     <Style x:Key="Card" TargetType="Border">
-        <Setter Property="BackgroundColor" Value="{StaticResource Surface}" />
-        <Setter Property="Stroke" Value="{StaticResource Line}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource Surface}" />
+        <Setter Property="Stroke" Value="{DynamicResource Line}" />
         <Setter Property="StrokeThickness" Value="1" />
         <Setter Property="StrokeShape" Value="RoundRectangle 16" />
         <Setter Property="Padding" Value="14" />
     </Style>
 
     <Style x:Key="Field" TargetType="Border">
-        <Setter Property="BackgroundColor" Value="{StaticResource Surface}" />
-        <Setter Property="Stroke" Value="{StaticResource Line}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource Surface}" />
+        <Setter Property="Stroke" Value="{DynamicResource Line}" />
         <Setter Property="StrokeThickness" Value="1.5" />
         <Setter Property="StrokeShape" Value="RoundRectangle 14" />
         <Setter Property="Padding" Value="12,0" />
@@ -156,8 +156,8 @@
     <Style TargetType="Entry">
         <Setter Property="FontFamily" Value="{StaticResource FontBody}" />
         <Setter Property="FontSize" Value="16" />
-        <Setter Property="TextColor" Value="{StaticResource Ink}" />
-        <Setter Property="PlaceholderColor" Value="{StaticResource Muted}" />
+        <Setter Property="TextColor" Value="{DynamicResource Ink}" />
+        <Setter Property="PlaceholderColor" Value="{DynamicResource Muted}" />
         <Setter Property="BackgroundColor" Value="Transparent" />
         <Setter Property="MinimumHeightRequest" Value="48" />
     </Style>
@@ -165,22 +165,73 @@
     <Style TargetType="Editor">
         <Setter Property="FontFamily" Value="{StaticResource FontBody}" />
         <Setter Property="FontSize" Value="16" />
-        <Setter Property="TextColor" Value="{StaticResource Ink}" />
-        <Setter Property="PlaceholderColor" Value="{StaticResource Muted}" />
+        <Setter Property="TextColor" Value="{DynamicResource Ink}" />
+        <Setter Property="PlaceholderColor" Value="{DynamicResource Muted}" />
         <Setter Property="BackgroundColor" Value="Transparent" />
     </Style>
 
     <Style TargetType="ActivityIndicator">
-        <Setter Property="Color" Value="{StaticResource Coral}" />
+        <Setter Property="Color" Value="{DynamicResource Coral}" />
     </Style>
 
     <!-- Un avatar : l'initiale dans un rond teinté -->
     <Style x:Key="Avatar" TargetType="Border">
-        <Setter Property="BackgroundColor" Value="{StaticResource GreenTint}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource GreenTint}" />
         <Setter Property="StrokeThickness" Value="0" />
         <Setter Property="StrokeShape" Value="RoundRectangle 18" />
         <Setter Property="WidthRequest" Value="36" />
         <Setter Property="HeightRequest" Value="36" />
     </Style>
+
+    <!--
+      Les éléments qu'on choisit (un mode, une visibilité, un chapitre, une émotion, une étoile) ont deux styles :
+      normal et choisi. On passe de l'un à l'autre avec SelectionStyleConverter, jamais avec un DataTrigger qui change
+      une couleur : un trigger actif pendant un changement de thème garderait la couleur de l'ancien thème.
+    -->
+    <Style x:Key="ChoiceButtonSelected" TargetType="Button" BasedOn="{StaticResource ChoiceButton}">
+        <Setter Property="BackgroundColor" Value="{DynamicResource CoralTint}" />
+        <Setter Property="BorderColor" Value="{DynamicResource Coral}" />
+    </Style>
+
+    <Style x:Key="TabButtonSelected" TargetType="Button" BasedOn="{StaticResource TabButton}">
+        <Setter Property="BackgroundColor" Value="{DynamicResource Surface}" />
+    </Style>
+
+    <Style x:Key="ChoiceCard" TargetType="Border" BasedOn="{StaticResource Card}">
+        <Setter Property="StrokeThickness" Value="1.5" />
+    </Style>
+
+    <Style x:Key="ChoiceCardSelected" TargetType="Border" BasedOn="{StaticResource ChoiceCard}">
+        <Setter Property="BackgroundColor" Value="{DynamicResource CoralTint}" />
+        <Setter Property="Stroke" Value="{DynamicResource Coral}" />
+    </Style>
+
+    <Style x:Key="StarButton" TargetType="Button">
+        <Setter Property="Text" Value="★" />
+        <Setter Property="FontSize" Value="30" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="WidthRequest" Value="44" />
+        <Setter Property="HeightRequest" Value="48" />
+        <Setter Property="BackgroundColor" Value="Transparent" />
+        <Setter Property="TextColor" Value="{DynamicResource Line}" />
+    </Style>
+
+    <Style x:Key="StarButtonFilled" TargetType="Button" BasedOn="{StaticResource StarButton}">
+        <Setter Property="TextColor" Value="{DynamicResource Coral}" />
+    </Style>
+
+    <Style x:Key="EmotionGlyph" TargetType="controls:EmotionIcon">
+        <Setter Property="Color" Value="{DynamicResource Ink}" />
+    </Style>
+
+    <Style x:Key="EmotionGlyphSelected" TargetType="controls:EmotionIcon">
+        <Setter Property="Color" Value="{DynamicResource Coral}" />
+    </Style>
+
+    <controls:SelectionStyleConverter x:Key="ChoiceButtonStyle" Normal="{StaticResource ChoiceButton}" Selected="{StaticResource ChoiceButtonSelected}" />
+    <controls:SelectionStyleConverter x:Key="TabButtonStyle" Normal="{StaticResource TabButton}" Selected="{StaticResource TabButtonSelected}" />
+    <controls:SelectionStyleConverter x:Key="ChoiceCardStyle" Normal="{StaticResource ChoiceCard}" Selected="{StaticResource ChoiceCardSelected}" />
+    <controls:SelectionStyleConverter x:Key="StarButtonStyle" Normal="{StaticResource StarButton}" Selected="{StaticResource StarButtonFilled}" />
+    <controls:SelectionStyleConverter x:Key="EmotionGlyphStyle" Normal="{StaticResource EmotionGlyph}" Selected="{StaticResource EmotionGlyphSelected}" />
 
 </ResourceDictionary>

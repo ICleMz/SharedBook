@@ -31,7 +31,7 @@
                                     <Label Text="{Binding Title}" Style="{StaticResource TitleMedium}" />
                                     <Label Text="{Binding Authors}" Style="{StaticResource MutedLabel}" />
                                     <HorizontalStackLayout Spacing="6" Margin="0,6,0,0">
-                                        <Path Data="M7 3h10v18l-5-4-5 4z" Fill="{StaticResource Coral}" Aspect="Uniform"
+                                        <Path Data="M7 3h10v18l-5-4-5 4z" Fill="{DynamicResource Coral}" Aspect="Uniform"
                                               WidthRequest="10" HeightRequest="14" VerticalOptions="Center" />
                                         <Label Text="{Binding Progress}" Style="{StaticResource Strong}" FontSize="14" />
                                     </HorizontalStackLayout>
@@ -58,7 +58,7 @@
                             <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
                                 <Label Text="{Binding Title}" Style="{StaticResource Strong}" />
                                 <Label Text="{Binding Authors}" Style="{StaticResource MutedLabel}" FontSize="13" />
-                                <Label Text="{Binding RatingStars}" IsVisible="{Binding HasRating}" TextColor="{StaticResource Coral}" FontSize="14" />
+                                <Label Text="{Binding RatingStars}" IsVisible="{Binding HasRating}" TextColor="{DynamicResource Coral}" FontSize="14" />
                             </VerticalStackLayout>
                         </Grid>
                     </DataTemplate>

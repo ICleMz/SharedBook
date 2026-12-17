@@ -21,7 +21,7 @@
             <Border Style="{StaticResource Card}" Padding="18" StrokeShape="RoundRectangle 20">
                 <VerticalStackLayout Spacing="14">
                     <HorizontalStackLayout Spacing="12">
-                        <Path Data="M7 3h10v18l-5-4-5 4z" Fill="{StaticResource Coral}" Aspect="Uniform"
+                        <Path Data="M7 3h10v18l-5-4-5 4z" Fill="{DynamicResource Coral}" Aspect="Uniform"
                               WidthRequest="18" HeightRequest="26" VerticalOptions="Center" />
                         <Label Text="{Binding StatusText}" Style="{StaticResource TitleMedium}" FontSize="21" VerticalOptions="Center" />
                     </HorizontalStackLayout>
@@ -51,17 +51,10 @@
                         <HorizontalStackLayout Grid.Column="1" BindableLayout.ItemsSource="{Binding StarOptions}" HorizontalOptions="End">
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate x:DataType="vm:StarOption">
-                                    <Button Text="★" FontSize="30" Padding="0" WidthRequest="44" HeightRequest="48"
-                                            BackgroundColor="Transparent" TextColor="{StaticResource Line}"
+                                    <Button Style="{Binding IsFilled, Converter={StaticResource StarButtonStyle}}"
                                             SemanticProperties.Description="{Binding Value, StringFormat='{0} étoiles'}"
                                             Command="{Binding RateCommand, Source={RelativeSource AncestorType={x:Type vm:BookViewModel}}, x:DataType=vm:BookViewModel}"
-                                            CommandParameter="{Binding .}">
-                                        <Button.Triggers>
-                                            <DataTrigger TargetType="Button" Binding="{Binding IsFilled}" Value="True">
-                                                <Setter Property="TextColor" Value="{StaticResource Coral}" />
-                                            </DataTrigger>
-                                        </Button.Triggers>
-                                    </Button>
+                                            CommandParameter="{Binding .}" />
                                 </DataTemplate>
                             </BindableLayout.ItemTemplate>
                         </HorizontalStackLayout>
@@ -75,7 +68,7 @@
                         <DataTemplate x:DataType="vm:FriendRatingItem">
                             <Grid ColumnDefinitions="*,Auto">
                                 <Label Text="{Binding Name}" Style="{StaticResource MutedLabel}" FontSize="14" />
-                                <Label Grid.Column="1" Text="{Binding Stars}" TextColor="{StaticResource Coral}" FontSize="15" />
+                                <Label Grid.Column="1" Text="{Binding Stars}" TextColor="{DynamicResource Coral}" FontSize="15" />
                             </Grid>
                         </DataTemplate>
                     </BindableLayout.ItemTemplate>
@@ -88,32 +81,25 @@
                 <FlexLayout BindableLayout.ItemsSource="{Binding ModeOptions}">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="vm:ReadingModeOption">
-                            <Button Text="{Binding Label}" Style="{StaticResource ChoiceButton}" FontSize="14" Padding="4,0"
-                                    FlexLayout.Grow="1" FlexLayout.Basis="0" Margin="3"
+                            <Button Text="{Binding Label}" Style="{Binding IsSelected, Converter={StaticResource ChoiceButtonStyle}}"
+                                    FontSize="14" Padding="4,0" FlexLayout.Grow="1" FlexLayout.Basis="0" Margin="3"
                                     Command="{Binding SelectModeCommand, Source={RelativeSource AncestorType={x:Type vm:BookViewModel}}, x:DataType=vm:BookViewModel}"
-                                    CommandParameter="{Binding .}">
-                                <Button.Triggers>
-                                    <DataTrigger TargetType="Button" Binding="{Binding IsSelected}" Value="True">
-                                        <Setter Property="BackgroundColor" Value="{StaticResource CoralTint}" />
-                                        <Setter Property="BorderColor" Value="{StaticResource Coral}" />
-                                    </DataTrigger>
-                                </Button.Triggers>
-                            </Button>
+                                    CommandParameter="{Binding .}" />
                         </DataTemplate>
                     </BindableLayout.ItemTemplate>
                 </FlexLayout>
                 <Label Text="{Binding ModeDescription}" Style="{StaticResource MutedLabel}" FontSize="14" />
 
                 <!-- Repères : le prochain arrêt, puis les chapitres suivants où des amis ont réagi. -->
-                <Border IsVisible="{Binding NextStop, Converter={StaticResource IsNotNull}}" BackgroundColor="{StaticResource Ink}"
+                <Border IsVisible="{Binding NextStop, Converter={StaticResource IsNotNull}}" BackgroundColor="{DynamicResource InkBackground}"
                         StrokeThickness="0" StrokeShape="RoundRectangle 18" Padding="18">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                         <VerticalStackLayout Spacing="6">
-                            <Label Text="PROCHAIN ARRÊT" TextColor="{StaticResource OnInkMuted}" FontSize="12" CharacterSpacing="1.5"
+                            <Label Text="PROCHAIN ARRÊT" TextColor="{DynamicResource OnInkMuted}" FontSize="12" CharacterSpacing="1.5"
                                    FontFamily="{StaticResource FontStrong}" />
-                            <Label Text="{Binding NextStop}" TextColor="{StaticResource OnInk}" FontFamily="{StaticResource FontTitle}" FontSize="18" />
+                            <Label Text="{Binding NextStop}" TextColor="{DynamicResource OnInk}" FontFamily="{StaticResource FontTitle}" FontSize="18" />
                         </VerticalStackLayout>
-                        <Path Grid.Column="1" Data="M7 3h10v18l-5-4-5 4z" Fill="{StaticResource Coral}" Aspect="Uniform"
+                        <Path Grid.Column="1" Data="M7 3h10v18l-5-4-5 4z" Fill="{DynamicResource Coral}" Aspect="Uniform"
                               WidthRequest="16" HeightRequest="24" VerticalOptions="Start" />
                     </Grid>
                 </Border>

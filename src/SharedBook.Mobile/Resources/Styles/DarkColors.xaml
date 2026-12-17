@@ -1,0 +1,30 @@
+<ResourceDictionary x:Class="SharedBook.Mobile.Resources.Styles.DarkColors">
+
+    <!--
+      La palette du mode sombre : les mêmes clés que LightColors.xaml.
+      Le fond devient un vert presque noir, le texte un blanc légèrement vert. Le corail est un peu plus vif,
+      pour rester lisible sur fond sombre tout en gardant un texte blanc lisible sur les boutons.
+      Les panneaux vert encre ne changent pas : plus clairs que le fond, ils restent la « reliure » de l'app.
+    -->
+
+    <!-- Le texte principal, et les bordures qui l'accompagnent. -->
+    <Color x:Key="Ink">#E6EEEB</Color>
+    <Color x:Key="Ground">#0E1816</Color>
+    <Color x:Key="Surface">#172422</Color>
+    <Color x:Key="Muted">#9AADA7</Color>
+    <Color x:Key="Line">#2A3B37</Color>
+    <Color x:Key="GreenTint">#1B302C</Color>
+    <Color x:Key="GreenInk">#8FD0C3</Color>
+    <Color x:Key="Coral">#D65A42</Color>
+    <Color x:Key="CoralTint">#3A2420</Color>
+    <Color x:Key="CoralInk">#FFB8A8</Color>
+
+    <!-- Les panneaux vert encre (connexion, révélation, prochain arrêt, code ami), et ce qu'on écrit dessus. -->
+    <Color x:Key="InkBackground">#16302B</Color>
+    <Color x:Key="InkPill">#24453E</Color>
+    <Color x:Key="OnInk">#F3F5F4</Color>
+    <Color x:Key="OnInkMuted">#B9CCC5</Color>
+    <Color x:Key="ErrorOnInk">#FFB4A4</Color>
+    <Color x:Key="White">#FFFFFF</Color>
+
+</ResourceDictionary>

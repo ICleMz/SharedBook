@@ -4,6 +4,7 @@
              Title="Mon profil"
              Shell.NavBarIsVisible="False">
 
+    <ScrollView>
     <VerticalStackLayout Padding="20,28,20,24" Spacing="20">
         <Label Text="Mon profil" Style="{StaticResource TitleLarge}" />
 
@@ -26,21 +27,30 @@
             <FlexLayout BindableLayout.ItemsSource="{Binding ModeOptions}">
                 <BindableLayout.ItemTemplate>
                     <DataTemplate x:DataType="vm:ReadingModeOption">
-                        <Button Text="{Binding Label}" Style="{StaticResource ChoiceButton}" FontSize="14" Padding="4,0"
-                                FlexLayout.Grow="1" FlexLayout.Basis="0" Margin="3"
+                        <Button Text="{Binding Label}" Style="{Binding IsSelected, Converter={StaticResource ChoiceButtonStyle}}"
+                                FontSize="14" Padding="4,0" FlexLayout.Grow="1" FlexLayout.Basis="0" Margin="3"
                                 Command="{Binding SelectDefaultModeCommand, Source={RelativeSource AncestorType={x:Type vm:ProfileViewModel}}, x:DataType=vm:ProfileViewModel}"
-                                CommandParameter="{Binding .}">
-                            <Button.Triggers>
-                                <DataTrigger TargetType="Button" Binding="{Binding IsSelected}" Value="True">
-                                    <Setter Property="BackgroundColor" Value="{StaticResource CoralTint}" />
-                                    <Setter Property="BorderColor" Value="{StaticResource Coral}" />
-                                </DataTrigger>
-                            </Button.Triggers>
-                        </Button>
+                                CommandParameter="{Binding .}" />
                     </DataTemplate>
                 </BindableLayout.ItemTemplate>
             </FlexLayout>
             <Label Text="{Binding ModeDescription}" Style="{StaticResource MutedLabel}" FontSize="14" />
+        </VerticalStackLayout>
+
+        <!-- L'apparence : suivre le téléphone, ou rester claire ou sombre. Le changement est immédiat. -->
+        <VerticalStackLayout Spacing="10">
+            <Label Text="Apparence" Style="{StaticResource SectionHeader}" />
+            <FlexLayout BindableLayout.ItemsSource="{Binding ThemeOptions}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ThemeOption">
+                        <Button Text="{Binding Label}" Style="{Binding IsSelected, Converter={StaticResource ChoiceButtonStyle}}"
+                                FontSize="14" Padding="4,0" FlexLayout.Grow="1" FlexLayout.Basis="0" Margin="3"
+                                Command="{Binding SelectThemeCommand, Source={RelativeSource AncestorType={x:Type vm:ProfileViewModel}}, x:DataType=vm:ProfileViewModel}"
+                                CommandParameter="{Binding .}" />
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </FlexLayout>
+            <Label Text="{Binding ThemeDescription}" Style="{StaticResource MutedLabel}" FontSize="14" />
         </VerticalStackLayout>
 
         <Label Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={StaticResource IsNotNull}}" Style="{StaticResource ErrorText}" />
@@ -48,5 +58,6 @@
         <Button Text="Se déconnecter" Style="{StaticResource SecondaryButton}" Command="{Binding SignOutCommand}" />
         <Label Text="La déconnexion ne concerne que cet appareil." Style="{StaticResource MutedLabel}" FontSize="13" HorizontalTextAlignment="Center" />
     </VerticalStackLayout>
+    </ScrollView>
 
 </ContentPage>

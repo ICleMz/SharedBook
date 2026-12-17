@@ -10,23 +10,23 @@
             <Label Text="Mes amis" Style="{StaticResource TitleLarge}" />
 
             <!-- Le code ami : sans lui, personne ne peut te trouver. -->
-            <Border BackgroundColor="{StaticResource Ink}" StrokeThickness="0" StrokeShape="RoundRectangle 20" Padding="18">
+            <Border BackgroundColor="{DynamicResource InkBackground}" StrokeThickness="0" StrokeShape="RoundRectangle 20" Padding="18">
                 <Grid>
-                    <Path Data="M0 0h24v64l-12-10-12 10z" Fill="{StaticResource Coral}" Aspect="Uniform"
+                    <Path Data="M0 0h24v64l-12-10-12 10z" Fill="{DynamicResource Coral}" Aspect="Uniform"
                           WidthRequest="24" HeightRequest="64" HorizontalOptions="End" VerticalOptions="Start" Margin="0,-18,6,0" />
                     <VerticalStackLayout Spacing="6">
-                        <Label Text="Ton code ami" Style="{StaticResource SectionHeader}" TextColor="{StaticResource OnInkMuted}" />
+                        <Label Text="Ton code ami" Style="{StaticResource SectionHeader}" TextColor="{DynamicResource OnInkMuted}" />
                         <Label Text="{Binding FriendCode}" FontFamily="{StaticResource FontStrong}" FontSize="32" CharacterSpacing="3"
-                               TextColor="{StaticResource OnInk}" />
+                               TextColor="{DynamicResource OnInk}" />
                         <Label Text="Donne-le à qui tu veux : personne ne peut te trouver sans lui." FontSize="14"
-                               TextColor="{StaticResource OnInkMuted}" Margin="0,0,32,0" />
+                               TextColor="{DynamicResource OnInkMuted}" Margin="0,0,32,0" />
                         <Button Text="Partager mon code" Style="{StaticResource SurfaceButton}" Command="{Binding ShareCodeCommand}" Margin="0,10,0,0" />
                     </VerticalStackLayout>
                 </Grid>
             </Border>
 
             <VerticalStackLayout Spacing="6">
-                <Label Text="Ajouter quelqu'un avec son code" Style="{StaticResource Strong}" FontSize="13" TextColor="{StaticResource Muted}" />
+                <Label Text="Ajouter quelqu'un avec son code" Style="{StaticResource Strong}" FontSize="13" TextColor="{DynamicResource Muted}" />
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                     <Border Style="{StaticResource Field}">
                         <Entry Text="{Binding CodeInput}" Placeholder="Ex. 4XPA-K7QM" ReturnCommand="{Binding SendRequestCommand}" />
@@ -34,7 +34,7 @@
                     <Button Grid.Column="1" Text="Envoyer" Command="{Binding SendRequestCommand}" />
                 </Grid>
                 <Label Text="{Binding StatusMessage}" IsVisible="{Binding StatusMessage, Converter={StaticResource IsNotNull}}"
-                       Style="{StaticResource Strong}" TextColor="{StaticResource GreenInk}" />
+                       Style="{StaticResource Strong}" TextColor="{DynamicResource GreenInk}" />
                 <Label Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={StaticResource IsNotNull}}" Style="{StaticResource ErrorText}" />
             </VerticalStackLayout>
 

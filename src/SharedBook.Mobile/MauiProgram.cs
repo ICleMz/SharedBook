@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using SharedBook.Mobile.Core.Api;
+using SharedBook.Mobile.Core.Appearance;
 using SharedBook.Mobile.Core.Navigation;
 using SharedBook.Mobile.Core.Session;
 using SharedBook.Mobile.Core.ViewModels;
@@ -41,6 +42,8 @@ public static class MauiProgram
         services.AddSingleton<INavigator, ShellNavigator>();
         services.AddSingleton<IShareService, MauiShareService>();
         services.AddSingleton<IDialogService, MauiDialogService>();
+        services.AddSingleton<ThemeService>();
+        services.AddSingleton<IThemeService>(provider => provider.GetRequiredService<ThemeService>());
 
         // Sur mobile, un HttpClient par adresse, gardé toute la vie de l'app, est la bonne pratique.
         // Les routes de connexion n'ont pas besoin de jeton : elles ont leur propre client, sans AuthenticationHandler.

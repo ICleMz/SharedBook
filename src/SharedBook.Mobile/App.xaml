@@ -1,8 +1,10 @@
-﻿<Application x:Class="SharedBook.Mobile.App">
+﻿<Application x:Class="SharedBook.Mobile.App"
+             xmlns:styles="clr-namespace:SharedBook.Mobile.Resources.Styles">
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="Resources/Styles/Colors.xaml" />
+                <!-- La palette du mode clair au démarrage ; le thème la remplace par DarkColors si besoin. -->
+                <styles:LightColors />
                 <ResourceDictionary Source="Resources/Styles/Styles.xaml" />
                 <ResourceDictionary Source="Resources/Styles/Templates.xaml" />
             </ResourceDictionary.MergedDictionaries>
