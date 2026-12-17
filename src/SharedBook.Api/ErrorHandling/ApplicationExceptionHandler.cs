@@ -27,6 +27,7 @@ internal sealed class ApplicationExceptionHandler(IProblemDetailsService problem
 
             // Ces messages-là sont écrits pour être lus : l'app peut les afficher tels quels.
             DomainException => (StatusCodes.Status400BadRequest, "Règle non respectée", exception.Message),
+            InvalidInputException => (StatusCodes.Status400BadRequest, BadRequestTitle, exception.Message),
             AuthenticationFailedException => (StatusCodes.Status401Unauthorized, "Connexion refusée", exception.Message),
             NotFoundException => (StatusCodes.Status404NotFound, "Introuvable", exception.Message),
             ConflictException => (StatusCodes.Status409Conflict, "Conflit", exception.Message),

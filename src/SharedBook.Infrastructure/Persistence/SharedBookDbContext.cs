@@ -28,6 +28,8 @@ public sealed class SharedBookDbContext(DbContextOptions<SharedBookDbContext> op
 
     public DbSet<Reaction> Reactions => Set<Reaction>();
 
+    public DbSet<VoiceListen> VoiceListens => Set<VoiceListen>();
+
     public DbSet<Friendship> Friendships => Set<Friendship>();
 
     public DbSet<ExternalLogin> ExternalLogins => Set<ExternalLogin>();

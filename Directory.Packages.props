@@ -35,6 +35,11 @@
     <PackageVersion Include="Aspire.Microsoft.EntityFrameworkCore.SqlServer" Version="17.0.2" />
   </ItemGroup>
 
+  <ItemGroup Label="Vocaux">
+    <!-- Le client Azure Blob Storage, enregistré par Aspire (nouvelles tentatives, contrôles de santé, traces). -->
+    <PackageVersion Include="Aspire.Azure.Storage.Blobs" Version="17.0.2" />
+  </ItemGroup>
+
   <ItemGroup Label="Mobile">
     <!-- La version de MAUI suit la charge de travail installée, qui la fournit dans la propriété MauiVersion. -->
     <PackageVersion Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" Condition="'$(MauiVersion)' != ''" />
@@ -51,12 +56,15 @@
     -->
     <PackageVersion Include="Xamarin.AndroidX.Fragment.Ktx" Version="1.9.1" />
     <PackageVersion Include="Xamarin.AndroidX.Collection.Ktx" Version="1.7.0" />
+    <!-- Enregistrer (en AAC) et écouter les vocaux. -->
+    <PackageVersion Include="Plugin.Maui.Audio" Version="5.0.0" />
   </ItemGroup>
 
   <ItemGroup Label="Aspire">
     <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.2" />
     <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.2" />
     <PackageVersion Include="Aspire.Hosting.SqlServer" Version="17.0.2" />
+    <PackageVersion Include="Aspire.Hosting.Azure.Storage" Version="17.0.2" />
     <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.10.0" />
     <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="10.10.0" />
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.18.0" />
@@ -71,6 +79,7 @@
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="Testcontainers.MsSql" Version="4.17.0" />
+    <PackageVersion Include="Testcontainers.Azurite" Version="4.17.0" />
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
   </ItemGroup>
 </Project>

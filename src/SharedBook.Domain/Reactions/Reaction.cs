@@ -48,16 +48,26 @@ public sealed class Reaction
     /// Crée une réaction. On part de la lecture de l'auteur : c'est elle qui dit où il en est,
     /// et donc à quels chapitres il a le droit de réagir.
     /// </summary>
+    /// <param name="id">
+    /// L'identifiant, s'il est déjà choisi : l'app donne le sien à un vocal dès qu'il est enregistré, pour qu'un envoi
+    /// rejoué après une coupure réseau soit reconnu au lieu de créer un doublon. Sans lui, un identifiant neuf est tiré.
+    /// </param>
     public static Reaction Create(
         Reading authorReading,
         int chapter,
         ReactionContent content,
         ReactionVisibility visibility,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        ReactionId? id = null)
     {
         ArgumentNullException.ThrowIfNull(authorReading);
         ArgumentNullException.ThrowIfNull(content);
         EnsureDefined(visibility);
+
+        if (id is { Value: var value } && value == Guid.Empty)
+        {
+            throw new DomainException("L'identifiant d'une réaction ne peut pas être vide.");
+        }
 
         if (!authorReading.CanReactAt(chapter))
         {
@@ -67,7 +77,7 @@ public sealed class Reaction
         }
 
         return new Reaction(
-            ReactionId.New(),
+            id ?? ReactionId.New(),
             authorReading.UserId,
             authorReading.BookId,
             chapter,
@@ -75,6 +85,28 @@ public sealed class Reaction
             visibility,
             now);
     }
+
+    /// <summary>
+    /// Un lecteur vient d'écouter ce vocal : sa pastille « nouveau » s'éteint, pour lui seul.
+    /// C'est à l'appelant de vérifier d'abord que le lecteur a le droit de l'entendre (<see cref="IsVisibleTo"/>).
+    /// </summary>
+    public VoiceListen ListenedBy(UserId listenerId, DateTimeOffset now)
+    {
+        if (!IsVoice)
+        {
+            throw new DomainException("Seul un vocal s'écoute.");
+        }
+
+        if (listenerId == AuthorId)
+        {
+            throw new DomainException("L'auteur d'un vocal n'a pas de pastille « nouveau » à éteindre.");
+        }
+
+        return new VoiceListen(Id, listenerId, now);
+    }
+
+    /// <summary>Ce vocal attend-il encore d'être écouté par ce lecteur ? Jamais pour son auteur, ni pour un texte.</summary>
+    public bool IsUnheardBy(UserId viewerId, bool hasListened) => IsVoice && viewerId != AuthorId && !hasListened;
 
     public void ChangeVisibility(UserId requestedBy, ReactionVisibility visibility)
     {

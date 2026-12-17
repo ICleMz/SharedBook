@@ -20,4 +20,11 @@ public partial class RevelationPage : ContentPage, IQueryAttributable
         base.OnAppearing();
         await _viewModel.LoadAsync();
     }
+
+    // Un vocal en cours d'écoute s'arrête quand on quitte l'écran.
+    protected override void OnDisappearing()
+    {
+        base.OnDisappearing();
+        _viewModel.Leave();
+    }
 }

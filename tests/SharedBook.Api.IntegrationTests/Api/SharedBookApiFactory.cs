@@ -11,10 +11,10 @@ using SharedBook.Infrastructure.Authentication;
 namespace SharedBook.Api.IntegrationTests.Api;
 
 /// <summary>
-/// Démarre la vraie API en mémoire (sans réseau), branchée sur la base de test.
-/// Les requêtes passent par tout le pipeline : authentification, endpoints, cas d'usage, base de données.
+/// Démarre la vraie API en mémoire (sans réseau), branchée sur la base et le stockage de test.
+/// Les requêtes passent par tout le pipeline : authentification, endpoints, cas d'usage, base de données, stockage.
 /// </summary>
-public sealed class SharedBookApiFactory(string connectionString) : WebApplicationFactory<Program>
+public sealed class SharedBookApiFactory(string connectionString, string storageConnectionString) : WebApplicationFactory<Program>
 {
     /// <summary>Une clé réservée aux tests. La vraie est générée par Aspire et n'est jamais dans le dépôt.</summary>
     public const string SigningKey = "cle-de-signature-reservee-aux-tests-d-integration";
@@ -28,6 +28,7 @@ public sealed class SharedBookApiFactory(string connectionString) : WebApplicati
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting($"ConnectionStrings:{Infrastructure.DependencyInjection.DatabaseName}", connectionString);
+        builder.UseSetting($"ConnectionStrings:{Infrastructure.DependencyInjection.VoicesContainerName}", storageConnectionString);
         builder.UseSetting($"{AccessTokenOptions.SectionName}:SigningKey", SigningKey);
 
         // Les requêtes SQL d'EF Core sont journalisées en détail : utile en développement, trop bavard dans les tests.

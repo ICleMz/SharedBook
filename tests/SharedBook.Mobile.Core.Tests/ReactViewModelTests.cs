@@ -6,17 +6,25 @@ using static SharedBook.Mobile.Core.Tests.TestData;
 
 namespace SharedBook.Mobile.Core.Tests;
 
-public sealed class ReactViewModelTests
+public sealed partial class ReactViewModelTests : IDisposable
 {
     private readonly FakeApiClient _api = new();
     private readonly FakeNavigator _navigator = new();
+    private readonly FakeDialogService _dialogs = new();
+    private readonly ManualTimeProvider _time = new(Now);
+    private readonly TestVoices _voices;
     private readonly ReactViewModel _viewModel;
+    private readonly Guid _bookId = Guid.NewGuid();
 
     public ReactViewModelTests()
     {
-        _viewModel = new ReactViewModel(_api, _navigator);
-        _viewModel.Receive(new Dictionary<string, object> { [Routes.BookIdParameter] = Guid.NewGuid() });
+        _voices = new TestVoices(_api, _time);
+        _viewModel = new ReactViewModel(
+            _api, _navigator, _dialogs, _voices.Recorder, _voices.Player, _voices.Outbox, _voices.Folders, _time);
+        _viewModel.Receive(new Dictionary<string, object> { [Routes.BookIdParameter] = _bookId });
     }
+
+    public void Dispose() => _voices.Dispose();
 
     [Fact]
     public async Task Load_OffersTheLastFinishedAndTheCurrentChapter()

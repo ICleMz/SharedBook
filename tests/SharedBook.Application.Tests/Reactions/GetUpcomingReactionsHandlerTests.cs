@@ -19,6 +19,7 @@ public sealed class GetUpcomingReactionsHandlerTests
     private readonly InMemoryReadingRepository _readings = new();
     private readonly InMemoryReactionRepository _reactions = new();
     private readonly InMemoryFriendshipRepository _friendships = new();
+    private readonly InMemoryVoiceListenRepository _listens = new();
     private readonly GetUpcomingReactionsHandler _handler;
 
     // Léa en est au chapitre 3 (elle a terminé le 2). Manon est son amie, Chloé ne l'est pas.
@@ -29,7 +30,7 @@ public sealed class GetUpcomingReactionsHandlerTests
 
     public GetUpcomingReactionsHandlerTests()
     {
-        _handler = new GetUpcomingReactionsHandler(_readings, _friendships, _reactions, _users);
+        _handler = new GetUpcomingReactionsHandler(_readings, _friendships, _reactions, _users, _listens);
 
         _lea = _users.Add(User.Create("Léa"));
         _manon = _users.Add(User.Create("Manon"));

@@ -1,3 +1,4 @@
+using Azure.Storage.Blobs;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -7,20 +8,27 @@ using SharedBook.Application;
 using SharedBook.Infrastructure;
 using SharedBook.Infrastructure.Authentication;
 using SharedBook.Infrastructure.Persistence;
+using Testcontainers.Azurite;
 using Testcontainers.MsSql;
 
 namespace SharedBook.Api.IntegrationTests.Persistence;
 
 /// <summary>
-/// Démarre un vrai SQL Server dans Docker et y applique les migrations.
-/// C'est une « fixture » : xUnit la crée une seule fois pour tous les tests de la collection,
-/// car démarrer SQL Server prend une vingtaine de secondes.
+/// Démarre un vrai SQL Server dans Docker et y applique les migrations, ainsi que l'émulateur du stockage Azure
+/// (Azurite) qui garde les vocaux. C'est une « fixture » : xUnit la crée une seule fois pour tous les tests
+/// de la collection, car démarrer SQL Server prend une vingtaine de secondes.
 /// </summary>
 public sealed class SqlServerFixture : IAsyncLifetime
 {
     // La même image que celle utilisée par Aspire : elle n'est téléchargée qu'une fois.
     private readonly MsSqlContainer _container =
         new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
+
+    // La même version qu'Aspire. Le client Azure peut être plus récent que l'émulateur : on ne vérifie pas la version d'API.
+    private readonly AzuriteContainer _storage =
+        new AzuriteBuilder("mcr.microsoft.com/azure-storage/azurite:3.37.0")
+            .WithCommand("--skipApiVersionCheck")
+            .Build();
 
     private ServiceProvider? _services;
     private SharedBookApiFactory? _api;
@@ -46,6 +54,10 @@ public sealed class SqlServerFixture : IAsyncLifetime
 
     /// <summary>Le faux catalogue de livres utilisé par l'API de test.</summary>
     public FakeCatalog Catalog => Api.Catalog;
+
+    /// <summary>Le conteneur des vocaux dans l'émulateur de stockage, ou un autre conteneur si on le nomme.</summary>
+    public BlobContainerClient CreateVoicesContainerClient(string containerName = Infrastructure.DependencyInjection.VoicesContainerName) =>
+        new(_storage.GetConnectionString(), containerName);
 
     /// <summary>Un client HTTP qui appelle l'API démarrée en mémoire.</summary>
     public HttpClient CreateApiClient() => Api.CreateClient();
@@ -91,7 +103,14 @@ public sealed class SqlServerFixture : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        await _container.StartAsync(TestContext.Current.CancellationToken);
+        // Les deux conteneurs démarrent en même temps.
+        await Task.WhenAll(
+            _container.StartAsync(TestContext.Current.CancellationToken),
+            _storage.StartAsync(TestContext.Current.CancellationToken));
+
+        // Comme Aspire en local (et le déploiement sur Azure), on crée le conteneur des vocaux avant de démarrer l'API :
+        // son contrôle de santé le vérifie.
+        await CreateVoicesContainerClient().CreateIfNotExistsAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Les tests passent par les vraies migrations : si une migration est fausse, ils échouent.
         await using (var dbContext = CreateDbContext())
@@ -102,6 +121,7 @@ public sealed class SqlServerFixture : IAsyncLifetime
         // Les mêmes enregistrements que dans Program.cs, sans la partie HTTP.
         var builder = Host.CreateEmptyApplicationBuilder(settings: null);
         builder.Configuration[$"ConnectionStrings:{Infrastructure.DependencyInjection.DatabaseName}"] = ConnectionString;
+        builder.Configuration[$"ConnectionStrings:{Infrastructure.DependencyInjection.VoicesContainerName}"] = _storage.GetConnectionString();
         builder.Configuration[$"{AccessTokenOptions.SectionName}:SigningKey"] = SharedBookApiFactory.SigningKey;
         builder.Services.AddApplication();
         builder.AddInfrastructure();
@@ -111,7 +131,7 @@ public sealed class SqlServerFixture : IAsyncLifetime
             new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 
         // L'API complète, démarrée en mémoire pour les tests HTTP.
-        _api = new SharedBookApiFactory(ConnectionString);
+        _api = new SharedBookApiFactory(ConnectionString, _storage.GetConnectionString());
     }
 
     public async ValueTask DisposeAsync()
@@ -127,6 +147,7 @@ public sealed class SqlServerFixture : IAsyncLifetime
         }
 
         await _container.DisposeAsync();
+        await _storage.DisposeAsync();
     }
 }
 

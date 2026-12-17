@@ -19,6 +19,7 @@ Chacun lit un livre quand il veut (papier, liseuse ou audio) et laisse des réac
 - **.NET MAUI** pour l'app mobile (iPhone en priorité)
 - **ASP.NET Core** et **Clean Architecture** pour l'API
 - **SQL Server** et **Entity Framework Core**
+- **Azure Blob Storage** pour les vocaux (l'émulateur Azurite en local)
 - **Aspire** pour le développement local
 - **xUnit** pour les tests
 
@@ -55,7 +56,7 @@ dotnet run --project src/SharedBook.AppHost
 dotnet test --solution SharedBook.Tests.slnf
 ```
 
-Docker Desktop doit être démarré : Aspire et les tests d'intégration lancent SQL Server dans un conteneur.
+Docker Desktop doit être démarré : Aspire et les tests d'intégration lancent SQL Server et l'émulateur de stockage Azurite (les vocaux) dans des conteneurs.
 
 La CI (GitHub Actions) lance les mêmes tests à chaque envoi sur `main` et à chaque pull request.
 
@@ -84,7 +85,7 @@ L'émulateur joint l'API de la machine à l'adresse `http://10.0.2.2:5118`. C'es
 - **Hugo** a envoyé une demande d'ami à Léa, qu'elle peut accepter.
 - *L'Étranger* a été noté par Léa, Manon et Chloé : trois notes, assez pour afficher sa moyenne (4,0).
 
-Pour repartir de zéro, supprimer le volume Docker de SQL Server créé par Aspire : les données de démo sont recréées au lancement suivant.
+Pour repartir de zéro, supprimer les volumes Docker de SQL Server et d'Azurite créés par Aspire : les données de démo sont recréées au lancement suivant.
 
 ## Essayer l'app sur son iPhone, sans Mac et sans payer
 

@@ -30,7 +30,7 @@ Tout est en C#, de l'app au serveur : l'app et l'API partagent les mêmes objets
 | Vocaux | **Azure Blob Storage** (émulateur Azurite en local) | Les fichiers ne vont pas en base. Stockage peu cher, intégré à l'écosystème. |
 | Connexion | **Google** et **Apple**, puis jetons propres à l'API | Le reste de l'app ne dépend ni de Google ni d'Apple. Ajouter un compte email reviendrait à ajouter un fournisseur. |
 | Catalogue de livres | **Google Books**, **Open Library** en secours | Bonne couverture des livres français. Les deux derrière une interface commune. |
-| Développement local | **Aspire** | Lance l'API, SQL Server et Azurite en une commande, avec un tableau de bord des logs. |
+| Développement local | **Aspire** | Lance l'API, SQL Server et l'émulateur de stockage Azurite en une commande, avec un tableau de bord des logs. |
 | Tests | **xUnit**, **Testcontainers**, tests d'architecture | Voir la section Tests. |
 | Intégration continue | **GitHub Actions** | Compilation et tests à chaque envoi, et compilation de l'app iPhone sur une machine macOS, gratuite pour un dépôt public. |
 | Hébergement | **Azure**, quand la V1 sera prête | Voir la section Hébergement. |
@@ -121,11 +121,13 @@ Toutes exigent un utilisateur connecté, sauf la connexion et les contrôles de 
 | `POST /books/{bookId}/chapters/{chapter}/reactions` | Publier une réaction (201) |
 | `GET /books/{bookId}/chapters/{chapter}/reactions` | Les réactions que je peux voir, de la plus ancienne à la plus récente |
 | `GET /books/{bookId}/reactions?fromChapter=2&toChapter=15` | Les réactions que je peux voir sur plusieurs chapitres, dans l'ordre du livre : tout ce qu'une longue session a débloqué |
+| `PUT /books/{bookId}/chapters/{chapter}/voice-reactions/{reactionId}?visibility=friends` | Publier un vocal : le corps est le fichier audio (`audio/mp4`). L'identifiant est choisi par l'app (201, ou 200 si ce vocal est déjà arrivé) |
+| `GET /reactions/{reactionId}/voice` | Le fichier audio d'un vocal, si je peux voir son contenu (404 sinon) |
+| `PUT /reactions/{reactionId}/listened` | J'ai écouté ce vocal : sa pastille « nouveau » disparaît (204) |
 
 - **Les objets d'échange** vivent dans `SharedBook.Contracts`, partagé avec l'app. Ils ne dépendent ni du Domain ni de l'Application (un test d'architecture le vérifie) : l'app installée sur les téléphones ne casse pas quand le Domain évolue.
-- **Le JSON est lisible** : les énumérations s'écrivent en mots (`"friends"`, `"love"`), et le contenu d'une réaction porte son type : `{ "type": "emotion", "emotion": "love" }` ou `{ "type": "text", "text": "…" }`.
+- **Le JSON est lisible** : les énumérations s'écrivent en mots (`"friends"`, `"love"`), et le contenu d'une réaction porte son type : `{ "type": "emotion", "emotion": "love" }`, `{ "type": "text", "text": "…" }` ou `{ "type": "voice", "durationMs": 42000 }`. Un vocal d'ami pas encore écouté porte `"isUnheard": true`.
 - **Les endpoints restent minces** : ils traduisent la requête en commande, appellent le gestionnaire, puis traduisent le résultat. Aucune règle métier dans l'API.
-- **Les vocaux** ne sont pas encore exposés : ils arriveront avec le stockage des fichiers audio.
 
 ### Le catalogue de livres
 
@@ -195,8 +197,10 @@ Deux projets, pour que la logique de l'app se teste sans téléphone :
 | Session | Les jetons sont gardés dans le stockage sécurisé du téléphone (`SecureStorage`). Un gestionnaire HTTP joint le jeton d'accès à chaque requête. Le jeton est renouvelé une minute avant son expiration, et jamais deux fois en même temps : l'API fermerait la session si le même jeton de rafraîchissement servait deux fois. Si l'API refuse la session, l'app revient à l'écran de connexion. |
 | http en développement | L'app parle à l'API locale en http (`10.0.2.2` depuis l'émulateur Android) ; c'est la seule adresse autorisée en clair. L'API ne redirige pas http vers https : une app mobile ne suit pas toujours les redirections, et son jeton aurait déjà voyagé en clair. En production, c'est l'hébergement qui imposera https. |
 
+| Vocaux | Plugin.Maui.Audio enregistre (AAC) et lit les vocaux, derrière deux interfaces de `SharedBook.Mobile.Core` (`IVoiceRecorder`, `IAudioOutput`) : les view models se testent avec de faux micros. Un seul vocal joue à la fois. Les vocaux écoutés sont gardés dans le cache de l'app. Le micro demande une autorisation au premier enregistrement. Android 12 au minimum : l'enregistrement en AAC du plugin l'exige. Voir « Publier et écouter un vocal » pour la file d'attente hors ligne. |
+
 À venir :
-- **Vocaux hors ligne** : un vocal enregistré sans réseau est gardé sur le téléphone (base SQLite locale) et envoyé dès que la connexion revient. Il ne doit jamais être perdu.
+- **Vocaux, app fermée** : envoyer la file d'attente même quand l'app est fermée (voir plus bas).
 - **Scan du code-barres** pour ajouter un livre par son ISBN.
 
 ## Les flux principaux
@@ -236,14 +240,31 @@ Apple exige « Se connecter avec Apple » pour publier sur l'App Store dès qu'u
 
 Tant que les identifiants clients Google ne sont pas déclarés dans l'app (`SignInSettings`), le bouton Google reste désactivé. La connexion de développement n'apparaît que dans les versions Debug de l'app.
 
-### Publier un vocal
+### Publier et écouter un vocal
 
-1. L'app demande à l'API l'autorisation d'envoyer un vocal.
-2. L'API crée la réaction (en attente) et renvoie une **adresse d'envoi temporaire** vers Azure Blob Storage.
-3. L'app envoie le fichier **directement au stockage**, sans passer par l'API.
-4. L'app confirme l'envoi, et la réaction devient visible.
+1. Le lecteur enregistre son vocal, le réécoute s'il veut, puis le publie.
+2. L'app lui donne un **identifiant** et le range dans sa **file d'attente**, sur le téléphone : à partir de là, il ne peut plus être perdu.
+3. Elle l'envoie à l'API (`PUT /books/{bookId}/chapters/{chapter}/voice-reactions/{reactionId}`), le fichier audio dans le corps de la requête.
+4. L'API **lit la durée dans le fichier** plutôt que de croire l'app, ce qui vérifie au passage qu'il s'agit bien d'un enregistrement audio. Elle range le fichier dans Azure Blob Storage, puis crée la réaction.
+5. Pour l'écouter, un ami le télécharge (`GET /reactions/{reactionId}/voice`) : l'API applique la règle de visibilité avant de lire le fichier. L'app le garde ensuite en cache, puis signale l'écoute (`PUT /reactions/{reactionId}/listened`).
 
-Format AAC (fichier `.m4a`), **3 minutes maximum**, soit 1 à 2 Mo par vocal.
+| Sujet | Choix |
+|---|---|
+| Format | AAC dans un fichier MP4 (`.m4a`), mono, 64 kbit/s : environ 0,5 Mo par minute. **3 minutes maximum** ; le téléphone s'arrête une seconde avant, pour qu'un encodage un peu plus long ne fasse pas refuser le vocal. L'API refuse un fichier de plus de 5 Mo. |
+| Le fichier passe par l'API | Plutôt qu'une adresse d'envoi temporaire vers le stockage, qui épargnerait ce travail à l'API. En local, le téléphone ne joint le PC que par le tunnel, qui ne mène qu'à l'API, pas à l'émulateur de stockage. Et un vocal pèse peu. On y gagne une règle de visibilité appliquée à chaque écoute, et une seule porte d'entrée, avec la même authentification. |
+| Envoi rejoué | Le réseau peut couper après que l'API a reçu le vocal, mais avant que l'app ait sa réponse : l'app renverra le même vocal. Comme son identifiant vient de l'app, l'API le reconnaît et répond 200 sans créer de doublon (d'où un `PUT`, idempotent). Un identifiant déjà pris par une autre réaction donne 409. |
+| Durée | Lue dans l'en-tête du fichier MP4 (la boîte `mvhd`), sans bibliothèque : quelques dizaines de lignes, testées sur des fichiers fabriqués par les tests. Un fichier sans piste audio est refusé (400). |
+| Ordre des opérations | Le fichier d'abord, la réaction ensuite : une réaction ne peut pas exister sans son fichier. Si l'enregistrement de la réaction échoue, le fichier est supprimé. |
+| Stockage | Un conteneur `voices` dans Azure Blob Storage, un fichier par réaction (`{reactionId}.m4a`). En local, Aspire lance l'émulateur Azurite ; les tests d'intégration en démarrent un dans Docker, comme SQL Server. |
+| Pastille « nouveau » | La table `VoiceListens` retient qui a écouté quel vocal. Les réactions renvoyées par l'API portent `isUnheard` : un vocal d'ami que je n'ai pas encore écouté. L'auteur n'a aucun moyen de savoir qui l'a écouté. |
+
+**La file d'attente du téléphone.** Un dossier de l'app, avec pour chaque vocal en attente son fichier audio et une petite fiche JSON (livre, chapitre, visibilité, auteur, date). La fiche est écrite dans un fichier temporaire puis renommée : une app coupée en pleine écriture ne laisse jamais de fiche à moitié écrite. Une base SQLite aurait apporté une bibliothèque native pour une liste de trois éléments.
+
+- **Quand part-elle ?** Juste après la publication, au démarrage de l'app, quand on y revient, et quand le réseau revient pendant qu'elle est ouverte. Les vocaux partent dans l'ordre où ils ont été enregistrés, un envoi à la fois.
+- **Avant de terminer un chapitre**, l'app envoie d'abord les vocaux en attente de ce livre. Sinon, un vocal placé au chapitre 5 arriverait quand le lecteur en est au 7, et l'API le refuserait.
+- **Chaque vocal garde son auteur** : si quelqu'un d'autre se connecte sur le téléphone, les vocaux du premier attendent son retour au lieu de partir sous le mauvais nom.
+- **Un vocal refusé** par l'API (400, 404 ou 409 : cela ne devrait pas arriver) n'est pas renvoyé en boucle. Il reste sur le téléphone, avec la raison du refus, que l'écran du livre affiche.
+- **Plus tard** : l'envoi quand l'app est fermée. Android sait relancer une tâche au retour du réseau (WorkManager). L'iPhone n'offre que l'envoi en arrière-plan du système, et le jeton d'accès, valable 15 minutes, aura souvent expiré quand le réseau reviendra.
 
 ### Terminer un chapitre
 

@@ -115,4 +115,7 @@ internal sealed class MauiDialogService : IDialogService
 {
     public Task<bool> ConfirmAsync(string title, string message, string accept, string cancel) =>
         Shell.Current.DisplayAlertAsync(title, message, accept, cancel);
+
+    public Task AlertAsync(string title, string message, string close) =>
+        Shell.Current.DisplayAlertAsync(title, message, close);
 }

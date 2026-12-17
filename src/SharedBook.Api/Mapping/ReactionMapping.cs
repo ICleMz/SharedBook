@@ -25,6 +25,8 @@ internal static class ReactionMapping
         // Les constructeurs du Domain vérifient les règles (texte vide, trop long…) et lèvent une DomainException (400).
         EmotionReactionContent emotion => new EmotionContent(emotion.Emotion.ToDomain()),
         TextReactionContent text => new TextContent(text.Text),
+        VoiceReactionContent => throw new BadHttpRequestException(
+            "Un vocal se publie avec son fichier audio : PUT /books/{bookId}/chapters/{chapter}/voice-reactions/{reactionId}."),
         _ => throw new BadHttpRequestException("Le contenu de la réaction est manquant ou d'un type inconnu."),
     };
 
@@ -32,6 +34,7 @@ internal static class ReactionMapping
     {
         EmotionContent emotion => new EmotionReactionContent(emotion.Emotion.ToContract()),
         TextContent text => new TextReactionContent(text.Text),
+        VoiceContent voice => new VoiceReactionContent((int)voice.Duration.TotalMilliseconds),
         _ => throw new NotSupportedException($"Le contenu {content.GetType().Name} n'est pas encore exposé par l'API."),
     };
 
@@ -49,7 +52,8 @@ internal static class ReactionMapping
             reaction.AuthorName,
             reaction.Content.ToContract(),
             reaction.Visibility.ToContract(),
-            reaction.CreatedAt);
+            reaction.CreatedAt,
+            reaction.IsUnheard);
 
     public static UpcomingReactionResponse ToResponse(this UpcomingReaction reaction) =>
         new(
@@ -58,7 +62,8 @@ internal static class ReactionMapping
             reaction.AuthorName,
             reaction.IsVoice,
             reaction.Content?.ToContract(),
-            reaction.CreatedAt);
+            reaction.CreatedAt,
+            reaction.IsUnheard);
 
     private static DomainEmotion ToDomain(this ContractEmotion emotion) =>
         EnumMapping.ConvertByName<ContractEmotion, DomainEmotion>(emotion);

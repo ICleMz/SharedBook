@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:voices="clr-namespace:SharedBook.Mobile.Core.Voices;assembly=SharedBook.Mobile.Core"
+             x:Class="SharedBook.Mobile.Controls.VoicePlayerView"
+             x:DataType="voices:VoiceNote">
+
+    <!-- Un vocal : lecture ou pause, la progression, la durée, et la pastille « nouveau » tant qu'il n'a pas été écouté. -->
+    <Grid ColumnDefinitions="44,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="4">
+
+        <Border WidthRequest="44" HeightRequest="44" StrokeThickness="0" StrokeShape="RoundRectangle 22"
+                BackgroundColor="{DynamicResource InkBackground}"
+                SemanticProperties.Description="{Binding ToggleDescription}">
+            <Border.GestureRecognizers>
+                <TapGestureRecognizer Command="{Binding ToggleCommand}" />
+            </Border.GestureRecognizers>
+            <Grid>
+                <!-- Lecture : un triangle, décalé d'un rien pour paraître centré. Pause : deux barres. -->
+                <Path Data="M 0,0 L 13,8 L 0,16 Z" Fill="{DynamicResource OnInk}" Margin="3,0,0,0"
+                      HorizontalOptions="Center" VerticalOptions="Center"
+                      IsVisible="{Binding IsPlaying, Converter={StaticResource IsFalse}}" />
+                <Path Data="M 0,0 H 4 V 16 H 0 Z M 8,0 H 12 V 16 H 8 Z" Fill="{DynamicResource OnInk}"
+                      HorizontalOptions="Center" VerticalOptions="Center"
+                      IsVisible="{Binding IsPlaying}" />
+                <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}" Color="{DynamicResource OnInk}"
+                                   WidthRequest="28" HeightRequest="28" />
+            </Grid>
+        </Border>
+
+        <ProgressBar Grid.Column="1" Progress="{Binding Progress}" ProgressColor="{DynamicResource Coral}" VerticalOptions="Center" />
+
+        <HorizontalStackLayout Grid.Column="2" Spacing="8" VerticalOptions="Center">
+            <Border IsVisible="{Binding IsUnheard}" BackgroundColor="{DynamicResource Coral}" StrokeThickness="0"
+                    StrokeShape="RoundRectangle 8" Padding="7,1" VerticalOptions="Center">
+                <Label Text="nouveau" TextColor="{DynamicResource White}" FontFamily="{StaticResource FontStrong}" FontSize="11" />
+            </Border>
+            <Label Text="{Binding DurationText}" Style="{StaticResource MutedLabel}" FontSize="13" VerticalOptions="Center" />
+        </HorizontalStackLayout>
+
+        <Label Grid.Row="1" Grid.ColumnSpan="3" Text="{Binding Problem}" IsVisible="{Binding HasProblem}"
+               Style="{StaticResource ErrorText}" FontSize="12" />
+    </Grid>
+
+</ContentView>

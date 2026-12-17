@@ -1,9 +1,11 @@
 using Microsoft.Extensions.Logging;
+using Plugin.Maui.Audio;
 using SharedBook.Mobile.Core.Api;
 using SharedBook.Mobile.Core.Appearance;
 using SharedBook.Mobile.Core.Navigation;
 using SharedBook.Mobile.Core.Session;
 using SharedBook.Mobile.Core.ViewModels;
+using SharedBook.Mobile.Core.Voices;
 using SharedBook.Mobile.Pages;
 using SharedBook.Mobile.Services;
 
@@ -58,6 +60,16 @@ public static class MauiProgram
             };
             return new ApiClient(new HttpClient(handler) { BaseAddress = apiAddress });
         });
+
+        // Les vocaux : le micro et le haut-parleur (Plugin.Maui.Audio), un seul lecteur pour toute l'app
+        // (un vocal à la fois), et la file d'attente qui garde les vocaux tant qu'ils ne sont pas partis.
+        services.AddSingleton(AudioManager.Current);
+        services.AddSingleton<IVoiceRecorder, MauiVoiceRecorder>();
+        services.AddSingleton<IAudioOutput, MauiAudioOutput>();
+        services.AddSingleton<IAppFolders, MauiAppFolders>();
+        services.AddSingleton<VoicePlayer>();
+        services.AddSingleton<IVoiceOutbox, VoiceOutbox>();
+        services.AddSingleton<VoiceOutboxSender>();
     }
 
     /// <summary>

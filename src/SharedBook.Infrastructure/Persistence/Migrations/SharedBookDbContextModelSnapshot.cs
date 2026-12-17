@@ -17,7 +17,7 @@ partial class SharedBookDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217093711_AddRatings";
+    public override string LastMigrationId => "20261217200521_AddVoiceListens";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -200,6 +200,24 @@ partial class SharedBookDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Reactions");
             });
 
+        modelBuilder.Entity("SharedBook.Domain.Reactions.VoiceListen", b =>
+            {
+                b.Property<Guid>("ListenerId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("ReactionId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset>("ListenedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.HasKey("ListenerId", "ReactionId");
+
+                b.HasIndex("ReactionId");
+
+                b.ToTable("VoiceListens");
+            });
+
         modelBuilder.Entity("SharedBook.Domain.Readings.Reading", b =>
             {
                 b.Property<Guid>("Id")
@@ -347,6 +365,21 @@ partial class SharedBookDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("BookId")
                     .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("SharedBook.Domain.Reactions.VoiceListen", b =>
+            {
+                b.HasOne("SharedBook.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("ListenerId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("SharedBook.Domain.Reactions.Reaction", null)
+                    .WithMany()
+                    .HasForeignKey("ReactionId")
+                    .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 

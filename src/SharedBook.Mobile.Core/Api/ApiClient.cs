@@ -1,3 +1,4 @@
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using SharedBook.Contracts.Books;
 using SharedBook.Contracts.Friends;
@@ -46,6 +47,24 @@ public interface IApiClient
     Task ChangeDefaultReadingModeAsync(ReadingMode mode, CancellationToken cancellationToken);
 
     Task PostReactionAsync(Guid bookId, int chapter, PostReactionRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Publie un vocal, son fichier audio dans le corps de la requête. Renvoyer le même vocal (même identifiant)
+    /// ne le publie pas deux fois : l'API le reconnaît.
+    /// </summary>
+    Task PutVoiceReactionAsync(
+        Guid bookId,
+        int chapter,
+        Guid reactionId,
+        ReactionVisibility visibility,
+        Stream recording,
+        CancellationToken cancellationToken);
+
+    /// <summary>Télécharge le fichier audio d'un vocal dans ce flux.</summary>
+    Task DownloadVoiceAsync(Guid reactionId, Stream destination, CancellationToken cancellationToken);
+
+    /// <summary>J'ai écouté ce vocal : sa pastille « nouveau » s'éteint.</summary>
+    Task MarkVoiceListenedAsync(Guid reactionId, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<CatalogBookResponse>> SearchBooksAsync(string text, CancellationToken cancellationToken);
 
@@ -112,6 +131,41 @@ public sealed class ApiClient(HttpClient httpClient) : IApiClient
 
     public Task PostReactionAsync(Guid bookId, int chapter, PostReactionRequest request, CancellationToken cancellationToken) =>
         PostAsync($"books/{bookId}/chapters/{chapter}/reactions", request, cancellationToken);
+
+    public async Task PutVoiceReactionAsync(
+        Guid bookId,
+        int chapter,
+        Guid reactionId,
+        ReactionVisibility visibility,
+        Stream recording,
+        CancellationToken cancellationToken)
+    {
+        using var content = new StreamContent(recording);
+        content.Headers.ContentType = new MediaTypeHeaderValue(VoiceRecordings.ContentType);
+        var visibilityName = visibility == ReactionVisibility.Friends ? "friends" : "private";
+
+        using var response = await httpClient.PutAsync(
+            $"books/{bookId}/chapters/{chapter}/voice-reactions/{reactionId}?visibility={visibilityName}",
+            content,
+            cancellationToken);
+        await response.EnsureSuccessAsync(cancellationToken);
+    }
+
+    public async Task DownloadVoiceAsync(Guid reactionId, Stream destination, CancellationToken cancellationToken)
+    {
+        using var response = await httpClient.GetAsync(
+            $"reactions/{reactionId}/voice",
+            HttpCompletionOption.ResponseHeadersRead,
+            cancellationToken);
+        await response.EnsureSuccessAsync(cancellationToken);
+        await response.Content.CopyToAsync(destination, cancellationToken);
+    }
+
+    public async Task MarkVoiceListenedAsync(Guid reactionId, CancellationToken cancellationToken)
+    {
+        using var response = await httpClient.PutAsync($"reactions/{reactionId}/listened", content: null, cancellationToken);
+        await response.EnsureSuccessAsync(cancellationToken);
+    }
 
     public async Task<IReadOnlyList<CatalogBookResponse>> SearchBooksAsync(string text, CancellationToken cancellationToken) =>
         await GetAsync<List<CatalogBookResponse>>($"books/search?q={Uri.EscapeDataString(text)}", cancellationToken);

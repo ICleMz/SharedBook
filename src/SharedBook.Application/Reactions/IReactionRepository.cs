@@ -9,6 +9,8 @@ public interface IReactionRepository
 {
     void Add(Reaction reaction);
 
+    Task<Reaction?> FindAsync(ReactionId id, CancellationToken cancellationToken);
+
     /// <summary>
     /// Les réactions de ces auteurs placées dans ce livre, du chapitre <paramref name="fromChapter"/>
     /// au chapitre <paramref name="toChapter"/> inclus, dans n'importe quel ordre.

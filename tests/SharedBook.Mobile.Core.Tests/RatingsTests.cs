@@ -29,7 +29,8 @@ public sealed class RatingsTests
     {
         _api.Reading = _api.Reading with { FinishedAt = Now, Rating = 3 };
         _api.BookRatings = new BookRatingsResponse(3, 4.0, 3, [new FriendRatingResponse("Manon", 5)]);
-        var viewModel = new BookViewModel(_api, _navigator, new FakeDialogService(), new ManualTimeProvider(Now));
+        using var voices = new TestVoices(_api, TimeProvider.System);
+        var viewModel = new BookViewModel(_api, _navigator, new FakeDialogService(), voices.Player, voices.Outbox, new ManualTimeProvider(Now));
 
         await viewModel.LoadAsync();
 

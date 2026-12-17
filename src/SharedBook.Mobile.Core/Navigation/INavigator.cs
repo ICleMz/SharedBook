@@ -54,4 +54,7 @@ public interface IDialogService
 {
     /// <summary>Demande une confirmation ; vrai si l'utilisateur accepte.</summary>
     Task<bool> ConfirmAsync(string title, string message, string accept, string cancel);
+
+    /// <summary>Un simple message, avec un bouton pour le fermer.</summary>
+    Task AlertAsync(string title, string message, string close);
 }

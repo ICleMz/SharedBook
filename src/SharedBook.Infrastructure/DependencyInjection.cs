@@ -17,6 +17,7 @@ using SharedBook.Infrastructure.Authentication;
 using SharedBook.Infrastructure.Catalog;
 using SharedBook.Infrastructure.Persistence;
 using SharedBook.Infrastructure.Persistence.Repositories;
+using SharedBook.Infrastructure.Voices;
 
 namespace SharedBook.Infrastructure;
 
@@ -28,6 +29,12 @@ public static class DependencyInjection
     /// Aspire fournit la chaîne de connexion correspondante à l'API au démarrage.
     /// </summary>
     public const string DatabaseName = "sharedbook";
+
+    /// <summary>
+    /// Le conteneur des vocaux dans Azure Blob Storage, tel que déclaré dans l'AppHost Aspire
+    /// (c'est aussi le nom de sa chaîne de connexion).
+    /// </summary>
+    public const string VoicesContainerName = "voices";
 
     public static IHostApplicationBuilder AddInfrastructure(this IHostApplicationBuilder builder)
     {
@@ -42,14 +49,28 @@ public static class DependencyInjection
         builder.Services.AddScoped<IBookRepository, BookRepository>();
         builder.Services.AddScoped<IReadingRepository, ReadingRepository>();
         builder.Services.AddScoped<IReactionRepository, ReactionRepository>();
+        builder.Services.AddScoped<IVoiceListenRepository, VoiceListenRepository>();
         builder.Services.AddScoped<IFriendshipRepository, FriendshipRepository>();
         builder.Services.AddScoped<IExternalLoginRepository, ExternalLoginRepository>();
         builder.Services.AddScoped<ISessionRepository, SessionRepository>();
 
         builder.AddAuthenticationServices();
         builder.AddCatalogServices();
+        builder.AddVoiceServices();
 
         return builder;
+    }
+
+    private static void AddVoiceServices(this IHostApplicationBuilder builder)
+    {
+        // Intégration Aspire : le client du conteneur des vocaux, avec nouvelles tentatives, contrôle de santé et traces.
+        // La chaîne de connexion d'Aspire nomme déjà le conteneur ; une chaîne qui ne vise que le compte (celle des tests) prend « voices ».
+        builder.AddAzureBlobContainerClient(
+            VoicesContainerName,
+            settings => settings.BlobContainerName ??= VoicesContainerName);
+
+        builder.Services.AddSingleton<IVoiceStore, BlobVoiceStore>();
+        builder.Services.AddSingleton<IVoiceRecordingReader, Mp4VoiceRecordingReader>();
     }
 
     private static void AddCatalogServices(this IHostApplicationBuilder builder)

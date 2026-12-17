@@ -12,7 +12,7 @@ public sealed class RevelationViewModelTests
     private readonly Guid _bookId = Guid.NewGuid();
 
     public RevelationViewModelTests() =>
-        _viewModel = new RevelationViewModel(_api, new FakeNavigator(), new ManualTimeProvider(Now));
+        _viewModel = new RevelationViewModel(_api, new FakeNavigator(), new TestVoices(_api, TimeProvider.System).Player, new ManualTimeProvider(Now));
 
     [Fact]
     public async Task OneChapter_ShowsItsReactions_WithoutRepeatingTheChapter()

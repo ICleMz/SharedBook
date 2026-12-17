@@ -74,5 +74,6 @@ app.MapFriendEndpoints();
 app.MapBookEndpoints();
 app.MapReadingEndpoints();
 app.MapReactionEndpoints();
+app.MapVoiceEndpoints();
 
 await app.RunAsync();

@@ -10,6 +10,9 @@ internal sealed class ReactionRepository(SharedBookDbContext dbContext) : IReact
 {
     public void Add(Reaction reaction) => dbContext.Reactions.Add(reaction);
 
+    public async Task<Reaction?> FindAsync(ReactionId id, CancellationToken cancellationToken) =>
+        await dbContext.Reactions.FindAsync([id], cancellationToken);
+
     // Profite de l'index (BookId, Chapter) de la table Reactions.
     public async Task<IReadOnlyList<Reaction>> ListByChaptersAsync(
         BookId bookId,

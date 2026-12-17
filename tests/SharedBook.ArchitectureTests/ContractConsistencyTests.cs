@@ -24,4 +24,9 @@ public sealed class ContractConsistencyTests
     [Fact]
     public void ReadingModes_MatchTheDomain() =>
         Assert.Equal(Enum.GetNames<DomainReadingMode>(), Enum.GetNames<ContractReadingMode>());
+
+    /// <summary>L'app arrête l'enregistrement d'après la limite des Contracts ; c'est celle du Domain que l'API applique.</summary>
+    [Fact]
+    public void VoiceMaxDuration_MatchesTheDomain() =>
+        Assert.Equal(Domain.Reactions.VoiceContent.MaxDuration, Contracts.Reactions.VoiceRecordings.MaxDuration);
 }

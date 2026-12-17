@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using SharedBook.Contracts.Readings;
 using SharedBook.Mobile.Core.Api;
 using SharedBook.Mobile.Core.Navigation;
+using SharedBook.Mobile.Core.Voices;
 
 namespace SharedBook.Mobile.Core.ViewModels;
 
@@ -11,8 +12,13 @@ namespace SharedBook.Mobile.Core.ViewModels;
 /// L'écran d'un livre : où j'en suis, « J'ai fini le chapitre » (un ou plusieurs d'un coup), ce qui m'attend plus loin
 /// selon mon mode de lecture, et les réactions du dernier chapitre terminé.
 /// </summary>
-public sealed partial class BookViewModel(IApiClient api, INavigator navigator, IDialogService dialogs, TimeProvider timeProvider)
-    : ViewModelBase, IReceivesParameters
+public sealed partial class BookViewModel(
+    IApiClient api,
+    INavigator navigator,
+    IDialogService dialogs,
+    VoicePlayer voices,
+    IVoiceOutbox outbox,
+    TimeProvider timeProvider) : ViewModelBase, IReceivesParameters
 {
     private Guid _bookId;
 
@@ -85,6 +91,13 @@ public sealed partial class BookViewModel(IApiClient api, INavigator navigator, 
     [ObservableProperty]
     public partial string? AheadMessage { get; set; }
 
+    /// <summary>« 1 vocal attend le réseau pour partir. », ou pourquoi l'un d'eux a été refusé.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPendingVoices))]
+    public partial string? PendingVoicesText { get; set; }
+
+    public bool HasPendingVoices => PendingVoicesText is not null;
+
     public string FinishChapterText => TargetChapter > CurrentChapter
         ? $"J'ai fini les chapitres {CurrentChapter} à {TargetChapter}"
         : $"J'ai fini le chapitre {CurrentChapter}";
@@ -101,6 +114,9 @@ public sealed partial class BookViewModel(IApiClient api, INavigator navigator, 
 
     public Task LoadAsync() => RunAsync(async () =>
     {
+        // Les vocaux en attente sont sur le téléphone : on les annonce avant tout appel à l'API, même sans réseau.
+        ShowPendingVoices(await outbox.ListAsync(_bookId));
+
         var book = await api.GetBookAsync(_bookId, CancellationToken.None);
         var reading = await api.GetReadingAsync(_bookId, CancellationToken.None);
 
@@ -118,7 +134,13 @@ public sealed partial class BookViewModel(IApiClient api, INavigator navigator, 
         await LoadLastChapterAsync(reading.LastFinishedChapter);
         await LoadUpcomingAsync();
         await LoadRatingsAsync();
+
+        // Des vocaux de ce livre attendaient peut-être le réseau : on retente au passage.
+        ShowPendingVoices(await outbox.SendPendingAsync(_bookId, CancellationToken.None));
     });
+
+    /// <summary>On quitte l'écran : le vocal en cours d'écoute s'arrête.</summary>
+    public void Leave() => voices.Stop();
 
     /// <summary>Noter le livre (ou changer sa note) : possible une fois le livre terminé.</summary>
     [RelayCommand]
@@ -143,6 +165,17 @@ public sealed partial class BookViewModel(IApiClient api, INavigator navigator, 
     [RelayCommand]
     private Task FinishChapterAsync() => RunAsync(async () =>
     {
+        // Les vocaux en attente de ce livre partent d'abord : placés au chapitre que le lecteur s'apprête à quitter,
+        // ils seraient refusés une fois sa progression enregistrée.
+        var pending = await outbox.SendPendingAsync(_bookId, CancellationToken.None);
+        ShowPendingVoices(pending);
+        if (pending.Any(voice => !voice.IsRejected))
+        {
+            ErrorMessage = "Ton vocal n'est pas encore parti, et il doit partir avant que tu avances. Vérifie ta connexion.";
+            return;
+        }
+
+        voices.Stop();
         var fromChapter = CurrentChapter;
         var finishedChapter = Math.Max(TargetChapter, CurrentChapter);
         await api.FinishChapterAsync(_bookId, finishedChapter, CancellationToken.None);
@@ -193,6 +226,20 @@ public sealed partial class BookViewModel(IApiClient api, INavigator navigator, 
         await LoadAsync();
     }
 
+    private void ShowPendingVoices(IReadOnlyList<PendingVoice> pending)
+    {
+        var waiting = pending.Count(voice => !voice.IsRejected);
+        var rejected = pending.FirstOrDefault(voice => voice.IsRejected);
+
+        PendingVoicesText = (waiting, rejected) switch
+        {
+            (1, _) => "1 vocal attend le réseau pour partir.",
+            ( > 1, _) => $"{waiting} vocaux attendent le réseau pour partir.",
+            (_, { } refused) => $"Un vocal n'a pas pu être publié : {refused.RejectedReason}",
+            _ => null,
+        };
+    }
+
     private void ShowMyRating(int? stars)
     {
         Ratings.Fill(StarOptions, stars);
@@ -231,7 +278,7 @@ public sealed partial class BookViewModel(IApiClient api, INavigator navigator, 
         var now = timeProvider.GetUtcNow();
         foreach (var reaction in reactions)
         {
-            LastChapterReactions.Add(ReactionCard.From(reaction, now));
+            LastChapterReactions.Add(ReactionCard.From(reaction, now, voices));
         }
 
         LastChapterTitle = reactions.Count switch
@@ -282,7 +329,7 @@ public sealed partial class BookViewModel(IApiClient api, INavigator navigator, 
         var now = timeProvider.GetUtcNow();
         foreach (var reaction in upcoming.Where(reaction => reaction.Content is not null))
         {
-            UpcomingReactions.Add(ReactionCard.From(reaction, now));
+            UpcomingReactions.Add(ReactionCard.From(reaction, now, voices));
         }
     }
 }

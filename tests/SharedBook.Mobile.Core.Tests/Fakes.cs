@@ -8,6 +8,7 @@ using SharedBook.Contracts.Users;
 using SharedBook.Mobile.Core.Api;
 using SharedBook.Mobile.Core.Navigation;
 using SharedBook.Mobile.Core.Session;
+using SharedBook.Mobile.Core.Voices;
 
 namespace SharedBook.Mobile.Core.Tests;
 
@@ -145,6 +146,15 @@ internal sealed class FakeDialogService : IDialogService
         ConfirmCount++;
         return Task.FromResult(Answer);
     }
+
+    /// <summary>Les titres des messages affichés, dans l'ordre.</summary>
+    public List<string> Alerts { get; } = [];
+
+    public Task AlertAsync(string title, string message, string close)
+    {
+        Alerts.Add(title);
+        return Task.CompletedTask;
+    }
 }
 
 /// <summary>
@@ -174,7 +184,11 @@ internal sealed class FakeApiClient : IApiClient
 
     public Task<ReadingResponse> GetReadingAsync(Guid bookId, CancellationToken cancellationToken) => Task.FromResult(Reading);
 
-    public Task<BookResponse> GetBookAsync(Guid bookId, CancellationToken cancellationToken) => Task.FromResult(Book);
+    /// <summary>Ce qui arrive en ouvrant un livre : rien (il s'affiche), ou cette erreur (pas de réseau…).</summary>
+    public Exception? BookFailure { get; set; }
+
+    public Task<BookResponse> GetBookAsync(Guid bookId, CancellationToken cancellationToken) =>
+        BookFailure is null ? Task.FromResult(Book) : Task.FromException<BookResponse>(BookFailure);
 
     public Task<IReadOnlyList<UpcomingReactionResponse>> GetUpcomingReactionsAsync(Guid bookId, CancellationToken cancellationToken)
     {
@@ -266,4 +280,184 @@ internal sealed class FakeApiClient : IApiClient
     public Task AcceptFriendRequestAsync(Guid requesterId, CancellationToken cancellationToken) => throw new NotImplementedException();
 
     public Task RemoveFriendAsync(Guid userId, CancellationToken cancellationToken) => throw new NotImplementedException();
+
+    /// <summary>Les vocaux reçus par la fausse API, dans l'ordre.</summary>
+    public List<(Guid BookId, int Chapter, Guid ReactionId, ReactionVisibility Visibility, byte[] Recording)> PostedVoices { get; } = [];
+
+    /// <summary>Ce qui arrive à l'envoi d'un vocal : rien (accepté), ou cette erreur (pas de réseau, refus…).</summary>
+    public Exception? VoiceFailure { get; set; }
+
+    public async Task PutVoiceReactionAsync(
+        Guid bookId,
+        int chapter,
+        Guid reactionId,
+        ReactionVisibility visibility,
+        Stream recording,
+        CancellationToken cancellationToken)
+    {
+        if (VoiceFailure is not null)
+        {
+            throw VoiceFailure;
+        }
+
+        using var copy = new MemoryStream();
+        await recording.CopyToAsync(copy, cancellationToken);
+        PostedVoices.Add((bookId, chapter, reactionId, visibility, copy.ToArray()));
+    }
+
+    /// <summary>Les fichiers des vocaux publiés, par réaction.</summary>
+    public Dictionary<Guid, byte[]> VoiceFiles { get; } = [];
+
+    public int VoiceDownloads { get; private set; }
+
+    public Task DownloadVoiceAsync(Guid reactionId, Stream destination, CancellationToken cancellationToken)
+    {
+        if (VoiceFailure is not null)
+        {
+            throw VoiceFailure;
+        }
+
+        VoiceDownloads++;
+        return destination.WriteAsync(VoiceFiles[reactionId], cancellationToken).AsTask();
+    }
+
+    public List<Guid> ListenedVoices { get; } = [];
+
+    public Task MarkVoiceListenedAsync(Guid reactionId, CancellationToken cancellationToken)
+    {
+        ListenedVoices.Add(reactionId);
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>Un faux micro : il « enregistre » quelques octets dans le fichier demandé.</summary>
+internal sealed class FakeVoiceRecorder : IVoiceRecorder
+{
+    public static readonly byte[] Sound = [0x21, 0x21, 0x21, 0x21];
+
+    public bool PermissionGranted { get; set; } = true;
+
+    public bool IsRecording { get; private set; }
+
+    public string? FilePath { get; private set; }
+
+    public Task<bool> RequestPermissionAsync() => Task.FromResult(PermissionGranted);
+
+    public Task StartAsync(string filePath)
+    {
+        FilePath = filePath;
+        IsRecording = true;
+        File.WriteAllBytes(filePath, Sound);
+        return Task.CompletedTask;
+    }
+
+    public Task StopAsync()
+    {
+        IsRecording = false;
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>Un faux haut-parleur : il retient les fichiers ouverts, et chaque écoute se termine quand le test le décide.</summary>
+internal sealed class FakeAudioOutput : IAudioOutput
+{
+    public List<FakePlayback> Opened { get; } = [];
+
+    public Task<IAudioPlayback> OpenAsync(string filePath)
+    {
+        var playback = new FakePlayback(filePath, File.ReadAllBytes(filePath));
+        Opened.Add(playback);
+        return Task.FromResult<IAudioPlayback>(playback);
+    }
+}
+
+internal sealed class FakePlayback(string filePath, byte[] content) : IAudioPlayback
+{
+    public string FilePath => filePath;
+
+    public byte[] Content => content;
+
+    public TimeSpan Position { get; set; }
+
+    public TimeSpan Duration { get; set; } = TimeSpan.FromSeconds(30);
+
+    public bool IsPlaying { get; private set; }
+
+    public bool IsDisposed { get; private set; }
+
+    public event EventHandler? Ended;
+
+    public void Play() => IsPlaying = true;
+
+    public void Pause() => IsPlaying = false;
+
+    /// <summary>La lecture arrive au bout.</summary>
+    public void Finish()
+    {
+        IsPlaying = false;
+        Ended?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void Dispose()
+    {
+        IsPlaying = false;
+        IsDisposed = true;
+    }
+}
+
+/// <summary>Des dossiers de l'app à usage unique, effacés à la fin du test.</summary>
+internal sealed class TemporaryAppFolders : IAppFolders, IDisposable
+{
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "sharedbook-tests", Guid.NewGuid().ToString("N"));
+
+    public string Data => Path.Combine(_root, "data");
+
+    public string Cache => Path.Combine(_root, "cache");
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_root))
+        {
+            Directory.Delete(_root, recursive: true);
+        }
+    }
+}
+
+/// <summary>
+/// Le nécessaire des vocaux : faux micro, faux haut-parleur et dossiers temporaires, autour du vrai lecteur
+/// et de la vraie file d'attente.
+/// </summary>
+internal sealed class TestVoices : IDisposable
+{
+    public TestVoices(FakeApiClient api, TimeProvider timeProvider)
+    {
+        Player = new VoicePlayer(Output, api, Folders, timeProvider);
+        Outbox = new VoiceOutbox(Folders, api);
+    }
+
+    public FakeVoiceRecorder Recorder { get; } = new();
+
+    public FakeAudioOutput Output { get; } = new();
+
+    public TemporaryAppFolders Folders { get; } = new();
+
+    public VoicePlayer Player { get; }
+
+    public VoiceOutbox Outbox { get; }
+
+    /// <summary>Un enregistrement prêt à être mis dans la file d'attente.</summary>
+    public string Record()
+    {
+        Directory.CreateDirectory(Folders.Cache);
+        var path = Path.Combine(Folders.Cache, $"{Guid.NewGuid():N}.m4a");
+        File.WriteAllBytes(path, FakeVoiceRecorder.Sound);
+        return path;
+    }
+
+    public void Dispose()
+    {
+        Player.Stop();
+        Outbox.Dispose();
+        Folders.Dispose();
+    }
 }

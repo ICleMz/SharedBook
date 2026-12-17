@@ -28,20 +28,12 @@ public sealed class PostReactionHandler(
     {
         // On ne réagit qu'à un livre commencé : c'est la lecture qui dit à quels chapitres on peut réagir.
         var reading = await readings.GetAsync(command.AuthorId, command.BookId, cancellationToken);
-        var visibility = command.Visibility ?? await GetDefaultVisibilityAsync(command.AuthorId, cancellationToken);
+        var visibility = command.Visibility ?? await users.GetDefaultVisibilityAsync(command.AuthorId, cancellationToken);
 
         var reaction = Reaction.Create(reading, command.Chapter, command.Content, visibility, timeProvider.GetUtcNow());
         reactions.Add(reaction);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return reaction.Id;
-    }
-
-    private async Task<ReactionVisibility> GetDefaultVisibilityAsync(UserId userId, CancellationToken cancellationToken)
-    {
-        var user = await users.FindAsync(userId, cancellationToken)
-            ?? throw new NotFoundException("Cet utilisateur n'existe pas.");
-
-        return user.DefaultVisibility;
     }
 }

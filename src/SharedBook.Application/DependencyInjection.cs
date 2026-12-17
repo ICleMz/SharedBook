@@ -45,6 +45,10 @@ public static class DependencyInjection
         services.AddScoped<PostReactionHandler>();
         services.AddScoped<GetChapterReactionsHandler>();
         services.AddScoped<GetUpcomingReactionsHandler>();
+        services.AddScoped<AudibleVoices>();
+        services.AddScoped<PostVoiceReactionHandler>();
+        services.AddScoped<GetVoiceRecordingHandler>();
+        services.AddScoped<MarkVoiceListenedHandler>();
 
         return services;
     }

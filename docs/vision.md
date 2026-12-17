@@ -75,6 +75,15 @@ Pistes pour plus tard :
 - On peut **réagir à une réaction** avec un emoji (« pareil ! », 😂).
 - Pour vraiment répondre, **la réponse devient sa propre réaction, placée là où on en est**, avec un lien vers la réaction d'origine. Ainsi, une réponse écrite depuis le chapitre 20 à une réaction du chapitre 5 ne spoile personne : elle n'est visible qu'à partir du chapitre 20.
 
+#### Les vocaux
+
+Le vocal est la réaction reine : c'est lui qui fait le moment magique.
+
+- **Enregistrer** : un appui démarre, un appui arrête. Tenir le doigt trois minutes, un livre dans l'autre main, serait pénible. Avant de publier, on peut **réécouter** son vocal ou **recommencer**.
+- **Écouter** : un simple lecteur (lecture, pause, progression, durée), **sans accélération** : un vocal dure trois minutes au plus, et l'accélérer gâcherait l'émotion qu'on veut capter.
+- **Une pastille « nouveau »** signale les vocaux d'amis pas encore écoutés, pour ne pas en manquer un. Elle suit d'un téléphone à l'autre. L'auteur, lui, ne sait pas qui l'a écouté : ce n'est pas une messagerie.
+- **Un vocal n'est jamais perdu.** Enregistré sans réseau (dans le métro, en avion), il attend sur le téléphone et part tout seul dès que l'app retrouve le réseau. Plus tard, il partira aussi quand l'app est fermée.
+
 ### Qui voit quoi
 
 **La règle centrale :** je vois ce que dit une réaction si son auteur m'y a donné accès **ET** si j'ai terminé le chapitre où elle est placée (ou si j'ai choisi de tout voir pour ce livre).

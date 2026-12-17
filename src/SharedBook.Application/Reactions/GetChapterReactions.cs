@@ -20,7 +20,10 @@ public sealed record GetChapterReactionsQuery(UserId ViewerId, BookId BookId, in
     }
 }
 
-/// <summary>Une réaction telle qu'on la montre au lecteur, avec le nom de son auteur.</summary>
+/// <summary>
+/// Une réaction telle qu'on la montre au lecteur, avec le nom de son auteur.
+/// <see cref="IsUnheard"/> : un vocal d'ami qu'il n'a pas encore écouté (sa pastille « nouveau »).
+/// </summary>
 public sealed record ChapterReaction(
     ReactionId Id,
     int Chapter,
@@ -28,13 +31,15 @@ public sealed record ChapterReaction(
     string AuthorName,
     ReactionContent Content,
     ReactionVisibility Visibility,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    bool IsUnheard = false);
 
 public sealed class GetChapterReactionsHandler(
     IReadingRepository readings,
     IFriendshipRepository friendships,
     IReactionRepository reactions,
-    IUserRepository users)
+    IUserRepository users,
+    IVoiceListenRepository listens)
 {
     public async Task<IReadOnlyList<ChapterReaction>> HandleAsync(
         GetChapterReactionsQuery query,
@@ -71,6 +76,7 @@ public sealed class GetChapterReactionsHandler(
         var authorNames = await users.GetDisplayNamesAsync(
             [.. visibleReactions.Select(reaction => reaction.AuthorId).Distinct()],
             cancellationToken);
+        var unheard = await listens.ListUnheardAsync(query.ViewerId, visibleReactions, cancellationToken);
 
         return
         [
@@ -81,7 +87,8 @@ public sealed class GetChapterReactionsHandler(
                 authorNames[reaction.AuthorId],
                 reaction.Content,
                 reaction.Visibility,
-                reaction.CreatedAt)),
+                reaction.CreatedAt,
+                unheard.Contains(reaction.Id))),
         ];
     }
 }

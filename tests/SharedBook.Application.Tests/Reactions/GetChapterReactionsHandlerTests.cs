@@ -17,6 +17,7 @@ public sealed class GetChapterReactionsHandlerTests
     private readonly InMemoryReadingRepository _readings = new();
     private readonly InMemoryReactionRepository _reactions = new();
     private readonly InMemoryFriendshipRepository _friendships = new();
+    private readonly InMemoryVoiceListenRepository _listens = new();
     private readonly GetChapterReactionsHandler _handler;
 
     // Léa consulte les réactions. Manon est son amie, Chloé ne l'est pas.
@@ -27,7 +28,7 @@ public sealed class GetChapterReactionsHandlerTests
 
     public GetChapterReactionsHandlerTests()
     {
-        _handler = new GetChapterReactionsHandler(_readings, _friendships, _reactions, _users);
+        _handler = new GetChapterReactionsHandler(_readings, _friendships, _reactions, _users, _listens);
 
         _lea = _users.Add(User.Create("Léa"));
         _manon = _users.Add(User.Create("Manon"));
@@ -48,6 +49,25 @@ public sealed class GetChapterReactionsHandlerTests
         Assert.Equal(_manon.Id, shown.AuthorId);
         Assert.Equal("Manon", shown.AuthorName);
         Assert.Equal(reaction.Content, shown.Content);
+    }
+
+    [Fact]
+    public async Task Handle_FlagsTheFriendsVoicesNotHeardYet()
+    {
+        LeaHasFinished(chapter: 3);
+        var voice = new VoiceContent(TimeSpan.FromSeconds(30));
+        var heard = Post(_manon, chapter: 3, content: voice);
+        var notHeard = Post(_manon, chapter: 3, content: voice);
+        var own = Post(_lea, chapter: 3, content: voice);
+        var emotion = Post(_manon, chapter: 3);
+        _listens.Add(heard.ListenedBy(_lea.Id, Now));
+
+        var unheard = (await GetReactionsAsync(chapter: 3)).ToDictionary(reaction => reaction.Id, reaction => reaction.IsUnheard);
+
+        Assert.False(unheard[heard.Id]);
+        Assert.True(unheard[notHeard.Id]);
+        Assert.False(unheard[own.Id]); // son propre vocal n'a pas de pastille
+        Assert.False(unheard[emotion.Id]); // une émotion ne s'écoute pas
     }
 
     [Fact]
@@ -135,11 +155,13 @@ public sealed class GetChapterReactionsHandlerTests
         User author,
         int chapter,
         ReactionVisibility visibility = ReactionVisibility.Friends,
-        DateTimeOffset? postedAt = null)
+        DateTimeOffset? postedAt = null,
+        ReactionContent? content = null)
     {
         // La lecture de l'auteur ne sert qu'à créer la réaction : seule celle de Léa compte pour la visibilité.
         var authorReading = ReadingAt(author.Id, _bookId, lastFinishedChapter: chapter - 1);
-        var reaction = Reaction.Create(authorReading, chapter, new EmotionContent(Emotion.Love), visibility, postedAt ?? Now);
+        var reaction = Reaction.Create(
+            authorReading, chapter, content ?? new EmotionContent(Emotion.Love), visibility, postedAt ?? Now);
         _reactions.Add(reaction);
         return reaction;
     }

@@ -1,6 +1,7 @@
 using System.Globalization;
 using SharedBook.Contracts.Reactions;
 using SharedBook.Contracts.Readings;
+using SharedBook.Mobile.Core.Voices;
 
 namespace SharedBook.Mobile.Core.ViewModels;
 
@@ -42,8 +43,16 @@ public sealed record ReadingCard(
 /// <summary>
 /// Une réaction telle que la montrent les écrans du livre et du moment magique.
 /// <see cref="ChapterLabel"/> n'est rempli que là où plusieurs chapitres se côtoient (« Chapitre 5 »).
+/// <see cref="Voice"/> : le lecteur d'un vocal.
 /// </summary>
-public sealed record ReactionCard(Guid Id, string AuthorName, Emotion? Emotion, string? Text, string When, string? ChapterLabel = null)
+public sealed record ReactionCard(
+    Guid Id,
+    string AuthorName,
+    Emotion? Emotion,
+    string? Text,
+    string When,
+    string? ChapterLabel = null,
+    VoiceNote? Voice = null)
 {
     public string Initial => AuthorName.Length > 0 ? AuthorName[..1].ToUpperInvariant() : "?";
 
@@ -51,26 +60,35 @@ public sealed record ReactionCard(Guid Id, string AuthorName, Emotion? Emotion, 
 
     public bool HasText => Text is not null;
 
+    public bool HasVoice => Voice is not null;
+
     public bool HasChapterLabel => ChapterLabel is not null;
 
-    public static ReactionCard From(ReactionResponse reaction, DateTimeOffset now, bool showChapter = false) =>
+    public static ReactionCard From(ReactionResponse reaction, DateTimeOffset now, VoicePlayer voices, bool showChapter = false) =>
         new(
             reaction.Id,
             reaction.AuthorName,
             (reaction.Content as EmotionReactionContent)?.Emotion,
             (reaction.Content as TextReactionContent)?.Text,
             DescribeWhen(reaction.CreatedAt, now),
-            showChapter ? $"Chapitre {reaction.Chapter}" : null);
+            showChapter ? $"Chapitre {reaction.Chapter}" : null,
+            VoiceFor(reaction.Id, reaction.Content, reaction.IsUnheard, voices));
 
     /// <summary>Une réaction à venir, en mode Tout voir : son contenu est connu, on la montre avec son chapitre.</summary>
-    public static ReactionCard From(UpcomingReactionResponse reaction, DateTimeOffset now) =>
+    public static ReactionCard From(UpcomingReactionResponse reaction, DateTimeOffset now, VoicePlayer voices) =>
         new(
             reaction.Id,
             reaction.AuthorName,
             (reaction.Content as EmotionReactionContent)?.Emotion,
             (reaction.Content as TextReactionContent)?.Text,
             DescribeWhen(reaction.CreatedAt ?? now, now),
-            $"Chapitre {reaction.Chapter}");
+            $"Chapitre {reaction.Chapter}",
+            VoiceFor(reaction.Id, reaction.Content, reaction.IsUnheard, voices));
+
+    private static VoiceNote? VoiceFor(Guid reactionId, ReactionContent? content, bool isUnheard, VoicePlayer voices) =>
+        content is VoiceReactionContent voice
+            ? voices.Remote(reactionId, TimeSpan.FromMilliseconds(voice.DurationMs), isUnheard)
+            : null;
 
     /// <summary>
     /// Quand l'ami a réagi, en mots : « il y a 3 jours », « en mars ».

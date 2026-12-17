@@ -16,7 +16,7 @@ public sealed record GetUpcomingReactionsQuery(UserId ViewerId, BookId BookId);
 /// <summary>
 /// Une réaction placée plus loin que le lecteur. En mode Repères, on ne sait que l'auteur, le chapitre,
 /// et s'il s'agit d'un vocal : <see cref="Content"/> et <see cref="CreatedAt"/> restent vides.
-/// En mode Tout voir, ils sont remplis.
+/// En mode Tout voir, ils sont remplis, et <see cref="IsUnheard"/> signale un vocal pas encore écouté.
 /// </summary>
 public sealed record UpcomingReaction(
     ReactionId Id,
@@ -25,13 +25,15 @@ public sealed record UpcomingReaction(
     string AuthorName,
     bool IsVoice,
     ReactionContent? Content,
-    DateTimeOffset? CreatedAt);
+    DateTimeOffset? CreatedAt,
+    bool IsUnheard = false);
 
 public sealed class GetUpcomingReactionsHandler(
     IReadingRepository readings,
     IFriendshipRepository friendships,
     IReactionRepository reactions,
-    IUserRepository users)
+    IUserRepository users,
+    IVoiceListenRepository listens)
 {
     public async Task<IReadOnlyList<UpcomingReaction>> HandleAsync(
         GetUpcomingReactionsQuery query,
@@ -69,6 +71,12 @@ public sealed class GetUpcomingReactionsHandler(
             [.. disclosed.Select(item => item.Reaction.AuthorId).Distinct()],
             cancellationToken);
 
+        // Un repère ne dit rien de plus que « un vocal » : la pastille ne concerne que les vocaux qu'on peut écouter.
+        var unheard = await listens.ListUnheardAsync(
+            query.ViewerId,
+            disclosed.Where(item => item.Disclosure == ReactionDisclosure.Full).Select(item => item.Reaction),
+            cancellationToken);
+
         return
         [
             .. disclosed.Select(item =>
@@ -83,7 +91,8 @@ public sealed class GetUpcomingReactionsHandler(
                     authorNames[reaction.AuthorId],
                     reaction.IsVoice,
                     isFull ? reaction.Content : null,
-                    isFull ? reaction.CreatedAt : null);
+                    isFull ? reaction.CreatedAt : null,
+                    unheard.Contains(reaction.Id));
             }),
         ];
     }

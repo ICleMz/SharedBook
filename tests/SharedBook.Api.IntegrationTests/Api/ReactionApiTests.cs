@@ -73,7 +73,7 @@ public sealed class ReactionApiTests(SqlServerFixture database)
     }
 
     [Theory]
-    [InlineData("""{"content":{"type":"voice","durationMs":1000}}""")] // pas encore disponible
+    [InlineData("""{"content":{"type":"voice","durationMs":1000}}""")] // un vocal se publie avec son fichier, pas en JSON
     [InlineData("""{"content":{"type":"emotion","emotion":"joy"}}""")] // émotion inconnue
     [InlineData("""{"content":{"type":"emotion","emotion":3}}""")] // nombre au lieu d'un mot
     [InlineData("""{"content":{"type":"text","text":"   "}}""")] // texte vide : refusé par le Domain

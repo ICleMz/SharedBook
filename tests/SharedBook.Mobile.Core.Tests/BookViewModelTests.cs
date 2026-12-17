@@ -2,21 +2,29 @@ using SharedBook.Contracts.Reactions;
 using SharedBook.Contracts.Readings;
 using SharedBook.Mobile.Core.Navigation;
 using SharedBook.Mobile.Core.ViewModels;
+using SharedBook.Mobile.Core.Voices;
 using static SharedBook.Mobile.Core.Tests.TestData;
 
 namespace SharedBook.Mobile.Core.Tests;
 
 /// <summary>L'écran d'un livre : ce qui attend le lecteur selon son mode, et la fin d'une longue session.</summary>
-public sealed class BookViewModelTests
+public sealed class BookViewModelTests : IDisposable
 {
     private readonly FakeApiClient _api = new();
     private readonly FakeNavigator _navigator = new();
     private readonly FakeDialogService _dialogs = new();
+    private readonly TestVoices _voices;
     private readonly BookViewModel _viewModel;
 
     // Léa lit le chapitre 8 (elle a terminé le 7).
-    public BookViewModelTests() =>
-        _viewModel = new BookViewModel(_api, _navigator, _dialogs, new ManualTimeProvider(Now));
+    public BookViewModelTests()
+    {
+        var timeProvider = new ManualTimeProvider(Now);
+        _voices = new TestVoices(_api, timeProvider);
+        _viewModel = new BookViewModel(_api, _navigator, _dialogs, _voices.Player, _voices.Outbox, timeProvider);
+    }
+
+    public void Dispose() => _voices.Dispose();
 
     [Fact]
     public async Task Landmarks_AnnounceTheNextStop_ThenTheLaterChapters()
@@ -103,6 +111,77 @@ public sealed class BookViewModelTests
         Assert.Equal(8, _navigator.LastParameters![Routes.FromChapterParameter]);
         Assert.Equal(10, _navigator.LastParameters[Routes.ChapterParameter]);
     }
+
+    [Fact]
+    public async Task FinishChapter_SendsTheWaitingVoicesOfThisBookFirst()
+    {
+        var bookId = ShowBook();
+        await _voices.Outbox.EnqueueAsync(WaitingVoice(bookId), _voices.Record());
+        _api.VoiceFailure = new HttpRequestException("Pas de réseau");
+        await _viewModel.LoadAsync();
+        Assert.Equal("1 vocal attend le réseau pour partir.", _viewModel.PendingVoicesText);
+
+        _api.VoiceFailure = null;
+        await _viewModel.FinishChapterCommand.ExecuteAsync(null);
+
+        Assert.Single(_api.PostedVoices);
+        Assert.Equal([8], _api.FinishedChapters);
+        Assert.Null(_viewModel.PendingVoicesText);
+    }
+
+    [Fact]
+    public async Task Load_WithoutNetwork_StillAnnouncesTheWaitingVoices()
+    {
+        var bookId = ShowBook();
+        await _voices.Outbox.EnqueueAsync(WaitingVoice(bookId), _voices.Record());
+        _api.BookFailure = new HttpRequestException("Pas de réseau");
+
+        await _viewModel.LoadAsync();
+
+        Assert.Equal("Impossible de joindre SharedBook. Vérifie ta connexion.", _viewModel.ErrorMessage);
+        Assert.Equal("1 vocal attend le réseau pour partir.", _viewModel.PendingVoicesText);
+    }
+
+    [Fact]
+    public async Task FinishChapter_VoiceStillWaitingForTheNetwork_DoesNotMoveOn()
+    {
+        var bookId = ShowBook();
+        await _voices.Outbox.EnqueueAsync(WaitingVoice(bookId), _voices.Record());
+        _api.VoiceFailure = new HttpRequestException("Pas de réseau");
+
+        await _viewModel.FinishChapterCommand.ExecuteAsync(null);
+
+        // Il serait refusé une fois le chapitre 8 derrière : il doit partir avant.
+        Assert.Empty(_api.FinishedChapters);
+        Assert.Empty(_navigator.Visited);
+        Assert.Contains("vocal", _viewModel.ErrorMessage, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Load_AFriendsVoice_ComesWithItsPlayerAndItsBadge()
+    {
+        var voiceId = Guid.NewGuid();
+        _api.Reactions.Add(new ReactionResponse(
+            voiceId, 7, Guid.NewGuid(), "Manon", new VoiceReactionContent(42_000), ReactionVisibility.Friends, Now, IsUnheard: true));
+
+        await _viewModel.LoadAsync();
+
+        var voice = Assert.Single(_viewModel.LastChapterReactions).Voice;
+        Assert.NotNull(voice);
+        Assert.Equal(voiceId, voice.ReactionId);
+        Assert.Equal("0:42", voice.DurationText);
+        Assert.True(voice.IsUnheard);
+    }
+
+    private Guid ShowBook()
+    {
+        var bookId = Guid.NewGuid();
+        _viewModel.Receive(new Dictionary<string, object> { [Routes.BookIdParameter] = bookId });
+        return bookId;
+    }
+
+    private PendingVoice WaitingVoice(Guid bookId) =>
+        new(Guid.CreateVersion7(), _api.Me.Id, bookId, Chapter: 8, ReactionVisibility.Friends, Now);
 
     private ReadingModeOption Option(ReadingMode mode) => _viewModel.ModeOptions.Single(option => option.Mode == mode);
 

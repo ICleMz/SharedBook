@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SharedBook.Mobile.Core.Api;
 using SharedBook.Mobile.Core.Navigation;
+using SharedBook.Mobile.Core.Voices;
 
 namespace SharedBook.Mobile.Core.ViewModels;
 
@@ -10,7 +11,7 @@ namespace SharedBook.Mobile.Core.ViewModels;
 /// Le moment magique : le chapitre est terminé, les réactions des amis apparaissent.
 /// Après une longue session (plusieurs chapitres d'un coup), on montre tout ce qu'elle a débloqué, chapitre par chapitre.
 /// </summary>
-public sealed partial class RevelationViewModel(IApiClient api, INavigator navigator, TimeProvider timeProvider)
+public sealed partial class RevelationViewModel(IApiClient api, INavigator navigator, VoicePlayer voices, TimeProvider timeProvider)
     : ViewModelBase, IReceivesParameters
 {
     private Guid _bookId;
@@ -59,7 +60,7 @@ public sealed partial class RevelationViewModel(IApiClient api, INavigator navig
         Reactions.Clear();
         foreach (var reaction in reactions)
         {
-            Reactions.Add(ReactionCard.From(reaction, now, showChapter: IsSession));
+            Reactions.Add(ReactionCard.From(reaction, now, voices, showChapter: IsSession));
         }
 
         Title = IsSession ? $"Chapitres {_fromChapter} à {_toChapter} terminés" : $"Chapitre {_toChapter} terminé";
@@ -74,6 +75,9 @@ public sealed partial class RevelationViewModel(IApiClient api, INavigator navig
             Subtitle = IsSession ? "Leurs réactions t'attendaient en chemin." : "Leurs réactions t'attendaient à ce chapitre.";
         }
     });
+
+    /// <summary>On quitte l'écran : le vocal en cours d'écoute s'arrête.</summary>
+    public void Leave() => voices.Stop();
 
     [RelayCommand]
     private Task ReactAsync() =>

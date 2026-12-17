@@ -42,7 +42,8 @@ public sealed class DemoDataTests(SqlServerFixture database)
                 new ReadingRepository(dbContext),
                 new FriendshipRepository(dbContext),
                 new ReactionRepository(dbContext),
-                new UserRepository(dbContext));
+                new UserRepository(dbContext),
+                new VoiceListenRepository(dbContext));
 
             var chapter7 = await handler.HandleAsync(new GetChapterReactionsQuery(leasLogin.UserId, miserables.Id, 7), Cancellation);
             var chapter8 = await handler.HandleAsync(new GetChapterReactionsQuery(leasLogin.UserId, miserables.Id, 8), Cancellation);

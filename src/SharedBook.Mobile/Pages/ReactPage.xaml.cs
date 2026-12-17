@@ -25,4 +25,11 @@ public partial class ReactPage : ContentPage, IQueryAttributable
             await _viewModel.LoadAsync();
         }
     }
+
+    // On quitte l'écran : le micro et l'écoute s'arrêtent, et un vocal non publié est effacé.
+    protected override async void OnDisappearing()
+    {
+        base.OnDisappearing();
+        await _viewModel.LeaveAsync();
+    }
 }

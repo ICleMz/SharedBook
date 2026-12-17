@@ -4,6 +4,8 @@
 <dict>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>SharedBook utilise le micro pour enregistrer tes réactions vocales.</string>
 	<key>UIDeviceFamily</key>
 	<array>
 		<integer>1</integer>

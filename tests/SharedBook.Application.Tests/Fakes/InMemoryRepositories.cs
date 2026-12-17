@@ -121,6 +121,9 @@ internal sealed class InMemoryReactionRepository : IReactionRepository
 
     public void Add(Reaction reaction) => Items.Add(reaction);
 
+    public Task<Reaction?> FindAsync(ReactionId id, CancellationToken cancellationToken) =>
+        Task.FromResult(Items.FirstOrDefault(reaction => reaction.Id == id));
+
     public Task<IReadOnlyList<Reaction>> ListByChaptersAsync(
         BookId bookId,
         int fromChapter,
@@ -164,4 +167,20 @@ internal sealed class InMemoryFriendshipRepository : IFriendshipRepository
     public void Add(Friendship friendship) => Items.Add(friendship);
 
     public void Remove(Friendship friendship) => Items.Remove(friendship);
+}
+
+internal sealed class InMemoryVoiceListenRepository : IVoiceListenRepository
+{
+    public List<VoiceListen> Items { get; } = [];
+
+    public void Add(VoiceListen listen) => Items.Add(listen);
+
+    public Task<IReadOnlySet<ReactionId>> ListListenedAsync(
+        UserId listenerId,
+        IReadOnlyCollection<ReactionId> reactionIds,
+        CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlySet<ReactionId>>(Items
+            .Where(listen => listen.ListenerId == listenerId && reactionIds.Contains(listen.ReactionId))
+            .Select(listen => listen.ReactionId)
+            .ToHashSet());
 }
