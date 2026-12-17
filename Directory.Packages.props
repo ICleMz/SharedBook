@@ -39,6 +39,8 @@
     <!-- La version de MAUI suit la charge de travail installée, qui la fournit dans la propriété MauiVersion. -->
     <PackageVersion Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" Condition="'$(MauiVersion)' != ''" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="11.0.1" />
+    <!-- MVVM : propriétés observables et commandes générées à la compilation. -->
+    <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
   </ItemGroup>
 
   <ItemGroup Label="Aspire">

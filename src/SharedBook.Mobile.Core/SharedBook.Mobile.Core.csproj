@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Le cœur de l'app mobile : view models, appels à l'API, session.
+    Une bibliothèque .NET ordinaire, sans MAUI : elle se teste comme le reste, sans émulateur.
+    Les écrans (XAML) et ce qui dépend du téléphone vivent dans SharedBook.Mobile.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SharedBook.Contracts\SharedBook.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

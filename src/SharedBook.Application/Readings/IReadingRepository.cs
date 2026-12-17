@@ -11,6 +11,15 @@ public interface IReadingRepository
     /// <summary>La lecture de ce livre par cet utilisateur, ou null s'il ne l'a pas commencé.</summary>
     Task<Reading?> FindAsync(UserId readerId, BookId bookId, CancellationToken cancellationToken);
 
+    /// <summary>Toutes les lectures de ce lecteur, en cours et terminées.</summary>
+    Task<IReadOnlyList<Reading>> ListByReaderAsync(UserId readerId, CancellationToken cancellationToken);
+
+    /// <summary>Les lectures de ces livres par ces lecteurs (par exemple : qui, parmi mes amis, lit mes livres ?).</summary>
+    Task<IReadOnlyList<Reading>> ListAsync(
+        IReadOnlyCollection<UserId> readerIds,
+        IReadOnlyCollection<BookId> bookIds,
+        CancellationToken cancellationToken);
+
     void Add(Reading reading);
 }
 

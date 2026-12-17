@@ -1,10 +1,10 @@
-﻿<Application xmlns:local="clr-namespace:SharedBook.Mobile"
-             x:Class="SharedBook.Mobile.App">
+﻿<Application x:Class="SharedBook.Mobile.App">
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="Resources/Styles/Colors.xaml" />
                 <ResourceDictionary Source="Resources/Styles/Styles.xaml" />
+                <ResourceDictionary Source="Resources/Styles/Templates.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

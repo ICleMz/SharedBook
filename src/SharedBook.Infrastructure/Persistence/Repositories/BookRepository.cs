@@ -12,6 +12,9 @@ internal sealed class BookRepository(SharedBookDbContext dbContext) : IBookRepos
     public Task<Book?> FindAsync(BookId id, CancellationToken cancellationToken) =>
         dbContext.Books.SingleOrDefaultAsync(book => book.Id == id, cancellationToken);
 
+    public async Task<IReadOnlyList<Book>> ListAsync(IReadOnlyCollection<BookId> ids, CancellationToken cancellationToken) =>
+        await dbContext.Books.Where(book => ids.Contains(book.Id)).ToListAsync(cancellationToken);
+
     // Profite de l'index unique sur l'ISBN.
     public Task<Book?> FindByIsbnAsync(Isbn isbn, CancellationToken cancellationToken) =>
         dbContext.Books.SingleOrDefaultAsync(book => book.Isbn == isbn, cancellationToken);

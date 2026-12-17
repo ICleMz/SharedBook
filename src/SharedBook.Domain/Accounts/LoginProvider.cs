@@ -4,4 +4,10 @@ namespace SharedBook.Domain.Accounts;
 public enum LoginProvider
 {
     Google,
+
+    /// <summary>
+    /// Une connexion par simple nom, pour développer et tester l'app sur son PC.
+    /// Elle n'est active qu'en environnement de développement, jamais en production.
+    /// </summary>
+    Development,
 }

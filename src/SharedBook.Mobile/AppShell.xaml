@@ -1,11 +1,22 @@
-<Shell
-    x:Class="SharedBook.Mobile.AppShell"
-    xmlns:local="clr-namespace:SharedBook.Mobile"
-    Title="SharedBook.Mobile">
+<Shell x:Class="SharedBook.Mobile.AppShell"
+       xmlns:pages="clr-namespace:SharedBook.Mobile.Pages"
+       Title="SharedBook"
+       Shell.FlyoutBehavior="Disabled">
 
-    <ShellContent
-        Title="Home"
-        ContentTemplate="{DataTemplate local:MainPage}"
-        Route="MainPage" />
+    <!-- L'écran de connexion. S'il y a déjà une session, il passe aussitôt la main aux onglets. -->
+    <ShellContent Route="signin" ContentTemplate="{DataTemplate pages:SignInPage}" />
+
+    <!-- Les trois onglets de l'app connectée. -->
+    <TabBar Route="main">
+        <Tab Title="Lectures" Icon="tab_readings.png" Route="readings">
+            <ShellContent ContentTemplate="{DataTemplate pages:ReadingsPage}" />
+        </Tab>
+        <Tab Title="Amis" Icon="tab_friends.png" Route="friends">
+            <ShellContent ContentTemplate="{DataTemplate pages:FriendsPage}" />
+        </Tab>
+        <Tab Title="Profil" Icon="tab_profile.png" Route="profile">
+            <ShellContent ContentTemplate="{DataTemplate pages:ProfilePage}" />
+        </Tab>
+    </TabBar>
 
 </Shell>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  En développement, l'API tourne sur le PC, en http (lancée par Aspire). L'émulateur Android voit le PC
+  à l'adresse spéciale 10.0.2.2 : seule cette adresse a le droit de recevoir du trafic non chiffré.
+  En production, l'API sera en https : cette exception ne la concerne pas.
+-->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">10.0.2.2</domain>
+    </domain-config>
+</network-security-config>

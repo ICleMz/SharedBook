@@ -21,7 +21,24 @@ internal static class AuthenticationEndpoints
         auth.MapPost("/refresh", RefreshAsync);
         auth.MapPost("/sign-out", SignOutAsync);
 
+        // La connexion par simple nom n'existe que sur le PC du développeur : en production, cette route n'existe pas.
+        if (app.ServiceProvider.GetRequiredService<IHostEnvironment>().IsDevelopment())
+        {
+            auth.MapPost("/dev", SignInForDevelopmentAsync);
+        }
+
         return app;
+    }
+
+    private static async Task<Ok<AuthTokensResponse>> SignInForDevelopmentAsync(
+        DevelopmentSignInRequest request,
+        SignInHandler handler,
+        CancellationToken cancellationToken)
+    {
+        var tokens = await handler.HandleAsync(
+            new SignInCommand(LoginProvider.Development, request.DisplayName),
+            cancellationToken);
+        return TypedResults.Ok(ToResponse(tokens));
     }
 
     // Les gestionnaires (SignInHandler…) sont fournis par l'injection de dépendances, comme le jeton d'annulation

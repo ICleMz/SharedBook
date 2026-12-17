@@ -22,6 +22,7 @@
     <Project Path="src/SharedBook.Infrastructure/SharedBook.Infrastructure.csproj" />
     <Project Path="src/SharedBook.Api/SharedBook.Api.csproj" />
     <Project Path="src/SharedBook.Contracts/SharedBook.Contracts.csproj" />
+    <Project Path="src/SharedBook.Mobile.Core/SharedBook.Mobile.Core.csproj" />
     <Project Path="src/SharedBook.Mobile/SharedBook.Mobile.csproj">
       <!-- Une app mobile doit être installée sur l'appareil à chaque lancement (F5), pas seulement compilée. -->
       <Deploy />
@@ -35,5 +36,6 @@
     <Project Path="tests/SharedBook.Application.Tests/SharedBook.Application.Tests.csproj" />
     <Project Path="tests/SharedBook.Api.IntegrationTests/SharedBook.Api.IntegrationTests.csproj" />
     <Project Path="tests/SharedBook.ArchitectureTests/SharedBook.ArchitectureTests.csproj" />
+    <Project Path="tests/SharedBook.Mobile.Core.Tests/SharedBook.Mobile.Core.Tests.csproj" />
   </Folder>
 </Solution>

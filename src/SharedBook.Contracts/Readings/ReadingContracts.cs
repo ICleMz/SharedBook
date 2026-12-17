@@ -11,5 +11,17 @@ public sealed record ReadingResponse(
     DateTimeOffset StartedAt,
     DateTimeOffset? FinishedAt);
 
+/// <summary>Une de mes lectures, avec le livre, ma progression, et les amis qui lisent le même livre.</summary>
+public sealed record MyReadingResponse(
+    Guid BookId,
+    string Title,
+    IReadOnlyList<string> Authors,
+    string? CoverUrl,
+    int LastFinishedChapter,
+    int CurrentChapter,
+    DateTimeOffset StartedAt,
+    DateTimeOffset? FinishedAt,
+    IReadOnlyList<string> FriendsReading);
+
 /// <summary>Le lecteur vient de terminer ce chapitre (il peut en avoir terminé plusieurs d'un coup).</summary>
 public sealed record FinishChapterRequest(int Chapter);

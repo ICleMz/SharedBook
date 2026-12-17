@@ -1,0 +1,44 @@
+<ContentPage x:Class="SharedBook.Mobile.Pages.BookPage"
+             xmlns:vm="clr-namespace:SharedBook.Mobile.Core.ViewModels;assembly=SharedBook.Mobile.Core"
+             xmlns:controls="clr-namespace:SharedBook.Mobile.Controls"
+             x:DataType="vm:BookViewModel"
+             Title="{Binding Title}">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20,8,20,24" Spacing="20">
+            <Grid ColumnDefinitions="88,*" ColumnSpacing="16">
+                <controls:BookCover Title="{Binding Title}" CoverColor="{Binding CoverColor}" HeightRequest="128" />
+                <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="End">
+                    <Label Text="{Binding Title}" Style="{StaticResource TitleLarge}" FontSize="24" />
+                    <Label Text="{Binding Authors}" Style="{StaticResource MutedLabel}" FontSize="15" />
+                </VerticalStackLayout>
+            </Grid>
+
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+            <Label Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={StaticResource IsNotNull}}" Style="{StaticResource ErrorText}" />
+
+            <Border Style="{StaticResource Card}" Padding="18" StrokeShape="RoundRectangle 20">
+                <VerticalStackLayout Spacing="14">
+                    <HorizontalStackLayout Spacing="12">
+                        <Path Data="M7 3h10v18l-5-4-5 4z" Fill="{StaticResource Coral}" Aspect="Uniform"
+                              WidthRequest="18" HeightRequest="26" VerticalOptions="Center" />
+                        <Label Text="{Binding StatusText}" Style="{StaticResource TitleMedium}" FontSize="21" VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+                    <Button Text="{Binding FinishChapterText}" Command="{Binding FinishChapterCommand}" IsVisible="{Binding IsFinished, Converter={StaticResource IsFalse}}" />
+                    <Button Text="Réagir à ce livre" Style="{StaticResource LinkButton}" Command="{Binding ReactCommand}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Label Text="{Binding LastChapterTitle}" Style="{StaticResource SectionHeader}"
+                   IsVisible="{Binding LastChapterTitle, Converter={StaticResource IsNotNull}}" />
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding LastChapterReactions}"
+                                 BindableLayout.ItemTemplate="{StaticResource ReactionTemplate}" Spacing="10" />
+
+            <Label Text="{Binding Summary}" Style="{StaticResource MutedLabel}" IsVisible="{Binding Summary, Converter={StaticResource IsNotNull}}" />
+
+            <Button Text="J'ai terminé le livre" Style="{StaticResource SecondaryButton}" Command="{Binding FinishBookCommand}"
+                    IsVisible="{Binding IsFinished, Converter={StaticResource IsFalse}}" />
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

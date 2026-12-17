@@ -9,6 +9,7 @@
     <ProjectReference Include="..\..\src\SharedBook.Application\SharedBook.Application.csproj" />
     <ProjectReference Include="..\..\src\SharedBook.Infrastructure\SharedBook.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\SharedBook.Api\SharedBook.Api.csproj" />
+    <ProjectReference Include="..\..\src\SharedBook.Mobile.Core\SharedBook.Mobile.Core.csproj" />
   </ItemGroup>
 
 </Project>

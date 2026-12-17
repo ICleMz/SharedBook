@@ -19,7 +19,31 @@ internal static class ReadingEndpoints
         reading.MapPost("/finished-chapters", FinishChapterAsync);
         reading.MapPost("/finish", FinishBookAsync);
 
+        app.MapGet("/readings", ListMineAsync).WithTags("Lectures");
+
         return app;
+    }
+
+    /// <summary>Mes lectures, celles en cours d'abord : l'écran d'accueil de l'app.</summary>
+    private static async Task<Ok<List<MyReadingResponse>>> ListMineAsync(
+        ClaimsPrincipal user,
+        GetMyReadingsHandler handler,
+        CancellationToken cancellationToken)
+    {
+        var readings = await handler.HandleAsync(new GetMyReadingsQuery(user.GetUserId()), cancellationToken);
+
+        return TypedResults.Ok(readings
+            .Select(reading => new MyReadingResponse(
+                reading.Book.Id.Value,
+                reading.Book.Title,
+                reading.Book.Authors,
+                reading.Book.CoverUrl?.ToString(),
+                reading.LastFinishedChapter,
+                reading.CurrentChapter,
+                reading.StartedAt,
+                reading.FinishedAt,
+                reading.FriendsReading))
+            .ToList());
     }
 
     private static async Task<Created> StartAsync(

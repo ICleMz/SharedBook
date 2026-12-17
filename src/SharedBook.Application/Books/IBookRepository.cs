@@ -9,6 +9,8 @@ public interface IBookRepository
 
     Task<Book?> FindAsync(BookId id, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<Book>> ListAsync(IReadOnlyCollection<BookId> ids, CancellationToken cancellationToken);
+
     Task<Book?> FindByIsbnAsync(Isbn isbn, CancellationToken cancellationToken);
 
     /// <summary>Parmi ces ISBN, ceux des livres déjà dans SharedBook, avec leur identifiant.</summary>

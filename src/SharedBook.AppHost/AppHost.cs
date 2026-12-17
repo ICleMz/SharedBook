@@ -21,6 +21,8 @@ var accessTokenSigningKey = builder.AddParameter(
 builder.AddDotnetProject("api", "../SharedBook.Api/SharedBook.Api.csproj")
     .WithReference(database)
     .WithEnvironment("Authentication__AccessTokens__SigningKey", accessTokenSigningKey)
+    // Des lecteurs, des livres et des réactions de démonstration, pour essayer l'app tout de suite.
+    .WithEnvironment("DemoData__Enabled", "true")
     .WaitFor(database);
 
 builder.Build().Run();

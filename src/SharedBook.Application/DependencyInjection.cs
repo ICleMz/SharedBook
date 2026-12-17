@@ -35,6 +35,7 @@ public static class DependencyInjection
 
         services.AddScoped<StartReadingHandler>();
         services.AddScoped<GetReadingHandler>();
+        services.AddScoped<GetMyReadingsHandler>();
         services.AddScoped<FinishChapterHandler>();
         services.AddScoped<FinishBookHandler>();
         services.AddScoped<PostReactionHandler>();

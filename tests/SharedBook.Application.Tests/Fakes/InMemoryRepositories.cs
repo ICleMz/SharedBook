@@ -35,6 +35,9 @@ internal sealed class InMemoryBookRepository : IBookRepository
     public Task<Book?> FindAsync(BookId id, CancellationToken cancellationToken) =>
         Task.FromResult(Items.SingleOrDefault(book => book.Id == id));
 
+    public Task<IReadOnlyList<Book>> ListAsync(IReadOnlyCollection<BookId> ids, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Book>>([.. Items.Where(book => ids.Contains(book.Id))]);
+
     public Task<Book?> FindByIsbnAsync(Isbn isbn, CancellationToken cancellationToken) =>
         Task.FromResult(Items.SingleOrDefault(book => book.Isbn == isbn));
 
@@ -79,6 +82,16 @@ internal sealed class InMemoryReadingRepository : IReadingRepository
 
     public Task<Reading?> FindAsync(UserId readerId, BookId bookId, CancellationToken cancellationToken) =>
         Task.FromResult(Items.SingleOrDefault(reading => reading.UserId == readerId && reading.BookId == bookId));
+
+    public Task<IReadOnlyList<Reading>> ListByReaderAsync(UserId readerId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Reading>>([.. Items.Where(reading => reading.UserId == readerId)]);
+
+    public Task<IReadOnlyList<Reading>> ListAsync(
+        IReadOnlyCollection<UserId> readerIds,
+        IReadOnlyCollection<BookId> bookIds,
+        CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Reading>>(
+            [.. Items.Where(reading => readerIds.Contains(reading.UserId) && bookIds.Contains(reading.BookId))]);
 
     public void Add(Reading reading) => Items.Add(reading);
 }

@@ -13,5 +13,16 @@ internal sealed class ReadingRepository(SharedBookDbContext dbContext) : IReadin
             reading => reading.UserId == readerId && reading.BookId == bookId,
             cancellationToken);
 
+    public async Task<IReadOnlyList<Reading>> ListByReaderAsync(UserId readerId, CancellationToken cancellationToken) =>
+        await dbContext.Readings.Where(reading => reading.UserId == readerId).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Reading>> ListAsync(
+        IReadOnlyCollection<UserId> readerIds,
+        IReadOnlyCollection<BookId> bookIds,
+        CancellationToken cancellationToken) =>
+        await dbContext.Readings
+            .Where(reading => readerIds.Contains(reading.UserId) && bookIds.Contains(reading.BookId))
+            .ToListAsync(cancellationToken);
+
     public void Add(Reading reading) => dbContext.Readings.Add(reading);
 }

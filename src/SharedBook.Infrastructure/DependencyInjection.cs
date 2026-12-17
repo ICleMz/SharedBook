@@ -88,6 +88,12 @@ public static class DependencyInjection
             .ValidateOnStart();
         builder.Services.AddSingleton<IAccessTokenIssuer, JwtAccessTokenIssuer>();
 
+        // La connexion de développement (par simple nom) n'existe que sur le PC du développeur.
+        if (builder.Environment.IsDevelopment())
+        {
+            builder.Services.AddSingleton<IIdTokenValidator, DevelopmentIdTokenValidator>();
+        }
+
         // La connexion Google. Un seul objet pour toute l'application, qui garde les clés de Google en cache.
         builder.Services.AddOptions<GoogleAuthenticationOptions>().BindConfiguration(GoogleAuthenticationOptions.SectionName);
         builder.Services.AddSingleton<IIdTokenValidator>(services =>
@@ -103,6 +109,15 @@ public static class DependencyInjection
                 GoogleAuthenticationOptions.Issuers,
                 options.ClientIds);
         });
+    }
+
+    /// <summary>Charge les données de démonstration (voir DemoData), si ce n'est pas déjà fait.</summary>
+    public static async Task SeedDemoDataAsync(this IServiceProvider services, CancellationToken cancellationToken = default)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<SharedBookDbContext>();
+        var now = scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow();
+        await DemoData.SeedAsync(dbContext, now, cancellationToken);
     }
 
     /// <summary>

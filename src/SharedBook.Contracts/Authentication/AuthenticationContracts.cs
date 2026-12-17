@@ -3,6 +3,12 @@ namespace SharedBook.Contracts.Authentication;
 /// <summary>Envoyé par l'app après la connexion Google : le jeton d'identité que Google lui a remis.</summary>
 public sealed record SignInWithGoogleRequest(string IdToken);
 
+/// <summary>
+/// La connexion de développement : un simple nom (« Léa »), sans Google. Disponible seulement quand l'API tourne
+/// en développement, sur le PC.
+/// </summary>
+public sealed record DevelopmentSignInRequest(string DisplayName);
+
 /// <summary>Envoyé par l'app quand son jeton d'accès a expiré.</summary>
 public sealed record RefreshSessionRequest(string RefreshToken);
 

@@ -1,0 +1,29 @@
+<ContentPage x:Class="SharedBook.Mobile.Pages.ProfilePage"
+             xmlns:vm="clr-namespace:SharedBook.Mobile.Core.ViewModels;assembly=SharedBook.Mobile.Core"
+             x:DataType="vm:ProfileViewModel"
+             Title="Mon profil"
+             Shell.NavBarIsVisible="False">
+
+    <VerticalStackLayout Padding="20,28,20,24" Spacing="20">
+        <Label Text="Mon profil" Style="{StaticResource TitleLarge}" />
+
+        <Border Style="{StaticResource Card}" Padding="18">
+            <VerticalStackLayout Spacing="12">
+                <VerticalStackLayout Spacing="2">
+                    <Label Text="Nom affiché" Style="{StaticResource SectionHeader}" />
+                    <Label Text="{Binding DisplayName}" Style="{StaticResource TitleMedium}" />
+                </VerticalStackLayout>
+                <VerticalStackLayout Spacing="2">
+                    <Label Text="Code ami" Style="{StaticResource SectionHeader}" />
+                    <Label Text="{Binding FriendCode}" Style="{StaticResource Strong}" FontSize="18" CharacterSpacing="2" />
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </Border>
+
+        <Label Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={StaticResource IsNotNull}}" Style="{StaticResource ErrorText}" />
+
+        <Button Text="Se déconnecter" Style="{StaticResource SecondaryButton}" Command="{Binding SignOutCommand}" />
+        <Label Text="La déconnexion ne concerne que cet appareil." Style="{StaticResource MutedLabel}" FontSize="13" HorizontalTextAlignment="Center" />
+    </VerticalStackLayout>
+
+</ContentPage>

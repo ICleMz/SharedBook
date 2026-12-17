@@ -1,0 +1,69 @@
+<ContentPage x:Class="SharedBook.Mobile.Pages.ReadingsPage"
+             xmlns:vm="clr-namespace:SharedBook.Mobile.Core.ViewModels;assembly=SharedBook.Mobile.Core"
+             xmlns:controls="clr-namespace:SharedBook.Mobile.Controls"
+             x:DataType="vm:ReadingsViewModel"
+             Title="Mes lectures"
+             Shell.NavBarIsVisible="False">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20,28,20,24" Spacing="18">
+            <VerticalStackLayout Spacing="2">
+                <Label Text="{Binding Greeting}" Style="{StaticResource MutedLabel}" FontSize="15" />
+                <Label Text="Mes lectures" Style="{StaticResource TitleLarge}" />
+            </VerticalStackLayout>
+
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+            <Label Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={StaticResource IsNotNull}}" Style="{StaticResource ErrorText}" />
+            <Label Text="Tu n'as pas encore de livre. Ajoute celui que tu lis en ce moment !" IsVisible="{Binding IsEmpty}" Style="{StaticResource MutedLabel}" />
+
+            <Label Text="En cours" Style="{StaticResource SectionHeader}" IsVisible="{Binding HasInProgress}" />
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding InProgress}" Spacing="12">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ReadingCard">
+                        <Border Style="{StaticResource Card}" SemanticProperties.Description="{Binding Title}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding OpenBookCommand, Source={RelativeSource AncestorType={x:Type vm:ReadingsViewModel}}, x:DataType=vm:ReadingsViewModel}"
+                                                      CommandParameter="{Binding .}" />
+                            </Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="64,*" ColumnSpacing="14">
+                                <controls:BookCover Title="{Binding Title}" CoverColor="{Binding CoverColor}" HeightRequest="92" VerticalOptions="Start" />
+                                <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                    <Label Text="{Binding Title}" Style="{StaticResource TitleMedium}" />
+                                    <Label Text="{Binding Authors}" Style="{StaticResource MutedLabel}" />
+                                    <HorizontalStackLayout Spacing="6" Margin="0,6,0,0">
+                                        <Path Data="M7 3h10v18l-5-4-5 4z" Fill="{StaticResource Coral}" Aspect="Uniform"
+                                              WidthRequest="10" HeightRequest="14" VerticalOptions="Center" />
+                                        <Label Text="{Binding Progress}" Style="{StaticResource Strong}" FontSize="14" />
+                                    </HorizontalStackLayout>
+                                    <Label Text="{Binding FriendsReading}" IsVisible="{Binding HasFriendsReading}" Style="{StaticResource MutedLabel}" FontSize="12" />
+                                </VerticalStackLayout>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <Button Text="+  Ajouter un livre" Style="{StaticResource SecondaryButton}" Command="{Binding AddBookCommand}" />
+
+            <Label Text="Terminés" Style="{StaticResource SectionHeader}" IsVisible="{Binding HasFinished}" />
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Finished}" Spacing="8">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ReadingCard">
+                        <Grid ColumnDefinitions="40,*" ColumnSpacing="12">
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding OpenBookCommand, Source={RelativeSource AncestorType={x:Type vm:ReadingsViewModel}}, x:DataType=vm:ReadingsViewModel}"
+                                                      CommandParameter="{Binding .}" />
+                            </Grid.GestureRecognizers>
+                            <controls:BookCover Title="" CoverColor="{Binding CoverColor}" HeightRequest="56" />
+                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                <Label Text="{Binding Title}" Style="{StaticResource Strong}" />
+                                <Label Text="{Binding Authors}" Style="{StaticResource MutedLabel}" FontSize="13" />
+                            </VerticalStackLayout>
+                        </Grid>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

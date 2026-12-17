@@ -36,6 +36,7 @@ public sealed class SharedBookApiFactory(string connectionString) : WebApplicati
         {
             services.RemoveAll<IIdTokenValidator>();
             services.AddSingleton<IIdTokenValidator>(Google);
+            services.AddSingleton<IIdTokenValidator, DevelopmentIdTokenValidator>();
 
             services.RemoveAll<IBookCatalog>();
             services.AddSingleton<IBookCatalog>(Catalog);

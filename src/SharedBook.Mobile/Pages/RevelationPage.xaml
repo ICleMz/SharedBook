@@ -1,0 +1,37 @@
+<ContentPage x:Class="SharedBook.Mobile.Pages.RevelationPage"
+             xmlns:vm="clr-namespace:SharedBook.Mobile.Core.ViewModels;assembly=SharedBook.Mobile.Core"
+             x:DataType="vm:RevelationViewModel"
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="{StaticResource Ink}">
+
+    <!-- Le moment magique : fond vert reliure, les réactions des amis en cartes blanches. -->
+    <Grid RowDefinitions="*,Auto" Padding="20,36,20,24">
+        <Path Data="M0 0h36v120l-18-15-18 15z" Fill="{StaticResource Coral}" Aspect="Uniform"
+              WidthRequest="36" HeightRequest="120" HorizontalOptions="End" VerticalOptions="Start" Margin="0,-36,16,0" />
+
+        <ScrollView>
+            <VerticalStackLayout Spacing="12">
+                <Border BackgroundColor="{StaticResource InkPill}" StrokeThickness="0" StrokeShape="RoundRectangle 15"
+                        Padding="12,6" HorizontalOptions="Start">
+                    <Label Text="{Binding Title}" Style="{StaticResource Strong}" FontSize="13" TextColor="{StaticResource OnInkMuted}" />
+                </Border>
+                <Label Text="{Binding Headline}" FontFamily="{StaticResource FontTitle}" FontSize="28"
+                       TextColor="{StaticResource OnInk}" Margin="0,4,64,0" SemanticProperties.HeadingLevel="Level1" />
+                <Label Text="{Binding Subtitle}" FontSize="16" TextColor="{StaticResource OnInkMuted}" />
+
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="{StaticResource OnInk}" />
+                <Label Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={StaticResource IsNotNull}}"
+                       Style="{StaticResource ErrorText}" TextColor="{StaticResource ErrorOnInk}" />
+
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Reactions}"
+                                     BindableLayout.ItemTemplate="{StaticResource ReactionTemplate}" Spacing="12" Margin="0,12,0,0" />
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <VerticalStackLayout Grid.Row="1" Spacing="8" Margin="0,16,0,0">
+            <Button Text="Réagir à mon tour" Command="{Binding ReactCommand}" />
+            <Button Text="Continuer ma lecture" Style="{StaticResource LinkButton}" TextColor="{StaticResource OnInk}" Command="{Binding ContinueCommand}" />
+        </VerticalStackLayout>
+    </Grid>
+
+</ContentPage>

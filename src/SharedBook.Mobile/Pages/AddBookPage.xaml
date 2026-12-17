@@ -1,0 +1,50 @@
+<ContentPage x:Class="SharedBook.Mobile.Pages.AddBookPage"
+             xmlns:vm="clr-namespace:SharedBook.Mobile.Core.ViewModels;assembly=SharedBook.Mobile.Core"
+             xmlns:controls="clr-namespace:SharedBook.Mobile.Controls"
+             x:DataType="vm:AddBookViewModel"
+             Title="Ajouter un livre"
+             HideSoftInputOnTapped="True">
+
+    <Grid RowDefinitions="Auto,*" Padding="20,8,20,0" RowSpacing="12">
+        <VerticalStackLayout Spacing="12">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Border Style="{StaticResource Field}">
+                    <Entry Text="{Binding SearchText}" Placeholder="Titre, auteur ou ISBN" ReturnType="Search"
+                           ReturnCommand="{Binding SearchCommand}" />
+                </Border>
+                <Button Grid.Column="1" Text="Chercher" Command="{Binding SearchCommand}" />
+            </Grid>
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+            <Label Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={StaticResource IsNotNull}}" Style="{StaticResource ErrorText}" />
+            <Label Text="{Binding ResultsTitle}" IsVisible="{Binding ResultsTitle, Converter={StaticResource IsNotNull}}" Style="{StaticResource SectionHeader}" />
+        </VerticalStackLayout>
+
+        <CollectionView Grid.Row="1" ItemsSource="{Binding Results}" SelectionMode="None">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="vm:CatalogResult">
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,10">
+                        <Grid ColumnDefinitions="56,*" ColumnSpacing="14">
+                            <controls:BookCover Title="{Binding Title}" CoverColor="{Binding CoverColor}" HeightRequest="84" VerticalOptions="Start" />
+                            <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                <Label Text="{Binding Title}" Style="{StaticResource TitleMedium}" FontSize="17" />
+                                <Label Text="{Binding Authors}" Style="{StaticResource MutedLabel}" FontSize="13" />
+                                <Border IsVisible="{Binding IsInSharedBook}" BackgroundColor="{StaticResource GreenTint}" StrokeThickness="0"
+                                        StrokeShape="RoundRectangle 10" Padding="8,2" HorizontalOptions="Start">
+                                    <Label Text="Déjà dans SharedBook" Style="{StaticResource Strong}" FontSize="12" TextColor="{StaticResource GreenInk}" />
+                                </Border>
+                                <Button Text="{Binding ActionText}" FontSize="14" MinimumHeightRequest="40" HorizontalOptions="Start" Margin="0,6,0,0"
+                                        Command="{Binding ChooseCommand, Source={RelativeSource AncestorType={x:Type vm:AddBookViewModel}}, x:DataType=vm:AddBookViewModel}"
+                                        CommandParameter="{Binding .}" />
+                            </VerticalStackLayout>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+            <CollectionView.Footer>
+                <Label Text="Livres trouvés dans Google Books et Open Library" Style="{StaticResource MutedLabel}" FontSize="12"
+                       HorizontalTextAlignment="Center" Margin="0,4,0,24" />
+            </CollectionView.Footer>
+        </CollectionView>
+    </Grid>
+
+</ContentPage>

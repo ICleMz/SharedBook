@@ -1,16 +1,20 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+﻿using SharedBook.Mobile.Core.Navigation;
+using SharedBook.Mobile.Core.Session;
 
 namespace SharedBook.Mobile;
 
 public partial class App : Application
 {
-	public App()
-	{
-		InitializeComponent();
-	}
+    private readonly AppShell _shell;
 
-	protected override Window CreateWindow(IActivationState? activationState)
-	{
-		return new Window(new AppShell());
-	}
+    public App(AppShell shell, SessionManager session, INavigator navigator)
+    {
+        InitializeComponent();
+        _shell = shell;
+
+        // La session se termine (déconnexion, ou refusée par l'API) : retour à l'écran de connexion.
+        session.SessionEnded += (_, _) => MainThread.BeginInvokeOnMainThread(() => navigator.ShowSignInAsync());
+    }
+
+    protected override Window CreateWindow(IActivationState? activationState) => new(_shell);
 }

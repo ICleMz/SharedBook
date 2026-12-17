@@ -30,6 +30,11 @@ public sealed class LayerDependencyTests
         // Les objets d'échange sont partagés avec l'app : ils ne doivent rien embarquer du serveur.
         { "SharedBook.Contracts", "SharedBook.Domain" },
         { "SharedBook.Contracts", "SharedBook.Application" },
+
+        // Le cœur de l'app mobile ne parle à l'API qu'à travers les objets d'échange, et reste testable sans MAUI.
+        { "SharedBook.Mobile.Core", "SharedBook.Domain" },
+        { "SharedBook.Mobile.Core", "SharedBook.Application" },
+        { "SharedBook.Mobile.Core", "Microsoft.Maui.Controls" },
     };
 
     [Theory]

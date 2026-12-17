@@ -51,9 +51,17 @@ if (app.Environment.IsDevelopment())
 
     // En développement, la base est mise à jour automatiquement au démarrage.
     await app.Services.MigrateDatabaseAsync();
+
+    // Les données de démonstration, si l'AppHost les demande (jamais dans les tests).
+    if (app.Configuration.GetValue<bool>("DemoData:Enabled"))
+    {
+        await app.Services.SeedDemoDataAsync();
+    }
 }
 
-app.UseHttpsRedirection();
+// Pas de redirection automatique de http vers https : c'est déconseillé pour une API. Une app mobile ne suit pas
+// toujours les redirections, et son jeton aurait déjà voyagé une fois en clair. En production, c'est l'entrée
+// d'Azure qui imposera https ; en local, l'émulateur Android parle à l'API en http (voir l'app mobile).
 app.UseAuthentication();
 app.UseAuthorization();
 

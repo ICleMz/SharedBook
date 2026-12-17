@@ -1,0 +1,26 @@
+<ResourceDictionary xmlns:vm="clr-namespace:SharedBook.Mobile.Core.ViewModels;assembly=SharedBook.Mobile.Core"
+                    xmlns:controls="clr-namespace:SharedBook.Mobile.Controls">
+
+    <!-- Une réaction d'ami : son initiale, son nom, quand il a lu ce chapitre, et son émotion ou ses mots. -->
+    <DataTemplate x:Key="ReactionTemplate" x:DataType="vm:ReactionCard">
+        <Border Style="{StaticResource Card}" Padding="16">
+            <VerticalStackLayout Spacing="10">
+                <Grid ColumnDefinitions="36,*,Auto" ColumnSpacing="10">
+                    <Border Style="{StaticResource Avatar}">
+                        <Label Text="{Binding Initial}" Style="{StaticResource Strong}" FontSize="14"
+                               HorizontalOptions="Center" VerticalOptions="Center" />
+                    </Border>
+                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                        <Label Text="{Binding AuthorName}" Style="{StaticResource Strong}" />
+                        <Label Text="{Binding When}" Style="{StaticResource MutedLabel}" FontSize="12" />
+                    </VerticalStackLayout>
+                    <controls:EmotionIcon Grid.Column="2" Emotion="{Binding Emotion}" Color="{StaticResource Coral}"
+                                          IsVisible="{Binding HasEmotion}" WidthRequest="30" HeightRequest="30" />
+                </Grid>
+                <Label Text="{Binding Text, StringFormat='« {0} »'}" IsVisible="{Binding HasText}"
+                       FontFamily="{StaticResource FontTitle}" FontSize="17" />
+            </VerticalStackLayout>
+        </Border>
+    </DataTemplate>
+
+</ResourceDictionary>

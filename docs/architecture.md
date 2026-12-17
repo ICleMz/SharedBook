@@ -99,7 +99,9 @@ Toutes exigent un utilisateur connecté, sauf la connexion et les contrôles de 
 | Route | Rôle |
 |---|---|
 | `POST /auth/google`, `POST /auth/refresh`, `POST /auth/sign-out` | Connexion (voir plus bas) |
+| `POST /auth/dev` | Développement seulement : se connecter avec un simple prénom, `{ "displayName": "Léa" }`. La route n'existe pas ailleurs |
 | `GET /me` | Mon profil, avec mon code ami |
+| `GET /readings` | Mes lectures : celles en cours d'abord, avec les amis qui lisent le même livre |
 | `GET /friends` | Mes amis, les demandes reçues et envoyées |
 | `POST /friends/requests` | Demander quelqu'un en ami avec son code : `{ "friendCode": "K7QM-4XPA" }` (201, ou 200 s'il avait déjà demandé : vous êtes amis) |
 | `POST /friends/requests/{userId}/accept` | Accepter la demande de cette personne |
@@ -160,10 +162,26 @@ SQL Server, avec Entity Framework Core. Tout le mapping vit dans `SharedBook.Inf
 
 **En local**, Aspire lance SQL Server dans un conteneur Docker, avec un volume pour garder les données entre deux lancements, et transmet la chaîne de connexion à l'API.
 
+**Les données de démo.** En développement, quand `DemoData:Enabled` vaut vrai (Aspire l'active), l'API crée au démarrage quatre lecteurs, trois livres, des amitiés et des réactions : de quoi essayer l'app sans rien saisir. Elles ne sont créées qu'une fois : si un compte de développement existe déjà, l'API n'y touche pas. Un test d'intégration vérifie le scénario de démo de bout en bout (ce que Léa voit au chapitre 7, puis au chapitre 8).
+
 ## L'app mobile
 
-- **MVVM** avec CommunityToolkit.Mvvm : les écrans (vues) sont séparés de leur logique (view models), qui est testable.
-- **Appels à l'API** via un client HTTP typé qui réutilise les objets de `SharedBook.Contracts`.
+Deux projets, pour que la logique de l'app se teste sans téléphone :
+
+| Projet | Contenu |
+|---|---|
+| `SharedBook.Mobile.Core` | Les view models (MVVM avec CommunityToolkit.Mvvm), le client de l'API, la session et les interfaces de navigation. C'est une simple bibliothèque .NET, sans MAUI : ses tests tournent partout, CI comprise. Un test d'architecture vérifie qu'elle ne dépend ni de MAUI, ni du Domain, ni de l'Application. |
+| `SharedBook.Mobile` | L'app MAUI : les écrans XAML, les contrôles dessinés (icônes d'émotion, couvertures), et ce qui dépend de la plateforme (stockage sécurisé, partage, navigation Shell). |
+
+| Sujet | Choix |
+|---|---|
+| Écrans | XAML avec liaisons compilées (`x:DataType`) : une faute dans une liaison casse la compilation au lieu d'échouer en silence. |
+| Navigation | Les view models passent par une interface, `INavigator` : ils disent où aller, Shell s'occupe du reste. Les tests utilisent un faux navigateur. |
+| Client de l'API | Écrit à la main sur `HttpClient`, avec les objets de `SharedBook.Contracts`. Une erreur de l'API (Problem Details) devient une `ApiException`, dont le message en français s'affiche tel quel. |
+| Session | Les jetons sont gardés dans le stockage sécurisé du téléphone (`SecureStorage`). Un gestionnaire HTTP joint le jeton d'accès à chaque requête. Le jeton est renouvelé une minute avant son expiration, et jamais deux fois en même temps : l'API fermerait la session si le même jeton de rafraîchissement servait deux fois. Si l'API refuse la session, l'app revient à l'écran de connexion. |
+| http en développement | L'app parle à l'API locale en http (`10.0.2.2` depuis l'émulateur Android) ; c'est la seule adresse autorisée en clair. L'API ne redirige pas http vers https : une app mobile ne suit pas toujours les redirections, et son jeton aurait déjà voyagé en clair. En production, c'est l'hébergement qui imposera https. |
+
+À venir :
 - **Vocaux hors ligne** : un vocal enregistré sans réseau est gardé sur le téléphone (base SQLite locale) et envoyé dès que la connexion revient. Il ne doit jamais être perdu.
 - **Scan du code-barres** pour ajouter un livre par son ISBN.
 
@@ -214,7 +232,8 @@ Format AAC (fichier `.m4a`), **3 minutes maximum**, soit 1 à 2 Mo par vocal.
 | Unitaires | Les règles de Domain (visibilité, progression de lecture…) et les cas d'usage d'Application. Pour ces derniers, des *fakes* (dépôts en mémoire, horloge arrêtée) remplacent la base : on vérifie l'état final plutôt que la suite des appels | xUnit |
 | Intégration | L'enregistrement en base de chaque entité et les contraintes, les cas d'usage branchés sur les vrais dépôts et le vrai conteneur d'injection, puis l'API de bout en bout (vraies requêtes HTTP, API démarrée en mémoire), avec une vraie base SQL Server lancée dans Docker. Seul Google est remplacé par un faux ; la vérification des jetons Google est testée à part, avec des jetons signés par nos propres clés RSA | xUnit, Testcontainers, WebApplicationFactory |
 | Contrat | Les adaptateurs des catalogues face aux **vrais** Google Books et Open Library, pour vérifier qu'ils comprennent toujours leurs réponses. Ils dépendent du réseau : ils ne tournent qu'à la demande, jamais dans la CI | xUnit (tests `Explicit`) |
-| Architecture | Le respect des dépendances entre couches | NetArchTest ou ArchUnitNET (à choisir) |
+| App mobile | Les view models et la session de `SharedBook.Mobile.Core` : validation d'une réaction, renouvellement des jetons (un seul à la fois, même sous appels simultanés), retour à la connexion si la session est refusée. Des fakes remplacent l'API, l'horloge et la navigation | xUnit |
+| Architecture | Le respect des dépendances entre couches, en lisant les références de chaque assembly, et la concordance entre les énumérations du Domain et celles des Contracts | xUnit, réflexion |
 
 ## Tester sur iPhone sans Mac
 
@@ -253,7 +272,7 @@ Aspire sait déployer l'ensemble sur Azure Container Apps.
 | SDK .NET 11 | Installé (11.0.101) |
 | Visual Studio 2026 Community | Installé : c'est lui qu'on utilise, car il gère .NET 11 |
 | Charge de travail .NET MAUI | Installée (Android, iOS, Windows) |
-| SDK Android | Installé (Android 36 et 37). Émulateur à créer via **Outils > Android > Gestionnaire d'appareils Android** |
+| SDK Android | Installé (Android 36 et 37). Émulateur `SharedBook_Pixel_9` (Pixel 9, Android 36, Google Play), à démarrer avant de lancer l'app depuis Visual Studio |
 | Docker Desktop | Installé (29.10), nécessaire pour Aspire et Testcontainers |
 | SQL Server local | Installé. Pour le dépôt et les tests, SQL Server tourne dans Docker, afin que n'importe qui puisse cloner et lancer le projet. L'instance locale reste utilisable. |
 
@@ -268,6 +287,7 @@ SharedBook/
 │   ├── SharedBook.Infrastructure/
 │   ├── SharedBook.Api/
 │   ├── SharedBook.Contracts/        objets partagés entre l'API et l'app
+│   ├── SharedBook.Mobile.Core/      logique de l'app, sans MAUI
 │   ├── SharedBook.Mobile/           l'app .NET MAUI
 │   ├── SharedBook.AppHost/          Aspire : lancement local
 │   └── SharedBook.ServiceDefaults/  Aspire : logs, santé, configuration commune
@@ -275,6 +295,7 @@ SharedBook/
     ├── SharedBook.Domain.Tests/
     ├── SharedBook.Application.Tests/
     ├── SharedBook.Api.IntegrationTests/
+    ├── SharedBook.Mobile.Core.Tests/
     └── SharedBook.ArchitectureTests/
 ```
 
@@ -282,8 +303,6 @@ Le code est écrit en anglais.
 
 ## À décider plus tard
 
-- La bibliothèque de tests d'architecture (NetArchTest ou ArchUnitNET).
-- Le client HTTP de l'app : écrit à la main, Refit, ou généré depuis la description OpenAPI de l'API.
 - La **langue des réactions** (idée pour trier les réactions publiques) : pas de colonne prévue maintenant. Avec EF Core, l'ajouter plus tard est une simple migration.
 - La découpe de ce document en fiches de décision (ADR), une par choix important, pour le README GitHub.
 - Le ménage des sessions expirées (une tâche régulière qui les supprime) et une limite du nombre de tentatives de connexion (*rate limiting*). La même limite protégera les demandes d'ami, pour qu'on ne puisse pas essayer des codes au hasard.

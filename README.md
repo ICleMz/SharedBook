@@ -31,13 +31,15 @@ src/
   SharedBook.Infrastructure/   base de données, stockage, services externes
   SharedBook.Api/              API HTTP
   SharedBook.Contracts/        objets partagés entre l'API et l'app
-  SharedBook.Mobile/           app .NET MAUI
+  SharedBook.Mobile.Core/      logique de l'app (view models, client de l'API, session), sans MAUI
+  SharedBook.Mobile/           app .NET MAUI : écrans et services propres à chaque plateforme
   SharedBook.AppHost/          Aspire : lancement local
   SharedBook.ServiceDefaults/  Aspire : logs, santé, configuration commune
 tests/
   SharedBook.Domain.Tests/
   SharedBook.Application.Tests/
   SharedBook.Api.IntegrationTests/
+  SharedBook.Mobile.Core.Tests/
   SharedBook.ArchitectureTests/
 ```
 
@@ -58,6 +60,30 @@ Docker Desktop doit être démarré : Aspire et les tests d'intégration lancent
 La CI (GitHub Actions) lance les mêmes tests à chaque envoi sur `main` et à chaque pull request.
 
 Les tests passent par le filtre `SharedBook.Tests.slnf`, qui ne contient que les projets de tests : lancé sur toute la solution, `dotnet test` essaierait aussi de démarrer l'app mobile sur un appareil.
+
+## Essayer l'app sur l'émulateur Android
+
+1. Lancer l'API avec Aspire : `dotnet run --project src/SharedBook.AppHost`.
+2. Démarrer l'émulateur, depuis le **Gestionnaire d'appareils Android** de Visual Studio ou avec `emulator -avd <nom>`.
+3. Déployer l'app : F5 dans Visual Studio (cible Android), ou en ligne de commande :
+
+```bash
+dotnet build src/SharedBook.Mobile/SharedBook.Mobile.csproj -t:Run -f net11.0-android
+```
+
+Mieux vaut démarrer l'émulateur avant F5 : quand Visual Studio le lance lui-même, il peut le faire sans accélération matérielle (son test d'accélération bute sur les espaces du chemin du SDK Android), et l'émulateur ne démarre pas.
+
+L'émulateur joint l'API de la machine à l'adresse `http://10.0.2.2:5118`. C'est la seule adresse que l'app a le droit d'appeler en http (`Platforms/Android/Resources/xml/network_security_config.xml`).
+
+**La connexion de développement.** Tant que la connexion Google n'est pas branchée, l'écran de connexion propose des lecteurs de démo, et un champ pour entrer n'importe quel prénom : le même prénom retrouve le même compte. Cette connexion (`POST /auth/dev`) n'existe que dans l'environnement de développement.
+
+**Les données de démo.** Lancée par Aspire, l'API crée une seule fois quatre lecteurs, de quoi vivre tout de suite le moment où l'on découvre les réactions de ses amis :
+
+- **Léa** en est au chapitre 8 des *Misérables* et au chapitre 3 de *Bel-Ami* ; elle a fini *L'Étranger*. Elle est amie avec Manon et Chloé.
+- **Manon** et **Chloé** ont lu *Les Misérables* avant elle et ont réagi en chemin. En terminant le chapitre 8, Léa découvre leurs réactions.
+- **Hugo** a envoyé une demande d'ami à Léa, qu'elle peut accepter.
+
+Pour repartir de zéro, supprimer le volume Docker de SQL Server créé par Aspire : les données de démo sont recréées au lancement suivant.
 
 ## La connexion
 

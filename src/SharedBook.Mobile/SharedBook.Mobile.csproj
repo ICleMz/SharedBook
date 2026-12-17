@@ -28,15 +28,14 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Icône de l'app -->
-    <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#512BD4" />
+    <!-- Icône de l'app : le ruban marque-page corail sur le vert reliure -->
+    <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#16302B" />
 
     <!-- Écran de démarrage -->
-    <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#512BD4" BaseSize="128,128" />
+    <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#16302B" BaseSize="128,128" />
 
-    <!-- Images -->
+    <!-- Images (les icônes de la barre d'onglets) -->
     <MauiImage Include="Resources\Images\*" />
-    <MauiImage Update="Resources\Images\dotnet_bot.png" BaseSize="222,185" />
 
     <!-- Polices -->
     <MauiFont Include="Resources\Fonts\*" />
@@ -52,6 +51,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\SharedBook.Contracts\SharedBook.Contracts.csproj" />
+    <!-- View models, appels à l'API et session : tout ce qui se teste sans téléphone. -->
+    <ProjectReference Include="..\SharedBook.Mobile.Core\SharedBook.Mobile.Core.csproj" />
   </ItemGroup>
 
 </Project>
