@@ -28,6 +28,17 @@ public sealed class CatalogContractTests
     }
 
     [Fact(Explicit = true)]
+    public async Task OpenLibrary_Search_PrefersTheFrenchEdition()
+    {
+        // L'œuvre s'appelle « Throne of Glass » chez Open Library ; sa traduction française, « Keleana ».
+        var books = await OpenLibrary().SearchAsync("keleana assassineuse", Cancellation);
+
+        var book = Assert.Single(books, book => book.Authors.Contains("Sarah J. Maas"));
+        Assert.Contains("Keleana", book.Title, StringComparison.OrdinalIgnoreCase);
+        Assert.StartsWith("9782", book.Isbn.Value, StringComparison.Ordinal);
+    }
+
+    [Fact(Explicit = true)]
     public async Task OpenLibrary_FindByIsbn()
     {
         var book = await OpenLibrary().FindByIsbnAsync(LittlePrince, Cancellation);

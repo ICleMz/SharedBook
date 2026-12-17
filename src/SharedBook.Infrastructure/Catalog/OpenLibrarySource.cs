@@ -15,6 +15,13 @@ internal sealed class OpenLibrarySource(HttpClient httpClient) : IBookCatalogSou
 
     private const int MaxSearchResults = 20;
 
+    /// <summary>
+    /// L'app est en français : pour chaque œuvre trouvée, Open Library choisit l'édition qui répond le mieux à la
+    /// recherche, en préférant cette langue. Sans elle, on ne voyait que le titre de l'œuvre (souvent l'original
+    /// anglais) et le premier ISBN venu, parfois celui d'une traduction chinoise.
+    /// </summary>
+    private const string ReaderLanguage = "fr";
+
     // Open Library écrit ses champs en snake_case (« author_name », « cover_i »).
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -27,8 +34,8 @@ internal sealed class OpenLibrarySource(HttpClient httpClient) : IBookCatalogSou
 
     public async Task<IReadOnlyList<CatalogBook>> SearchAsync(string text, CancellationToken cancellationToken)
     {
-        var uri = $"search.json?q={Uri.EscapeDataString(text)}&limit={MaxSearchResults}"
-            + "&fields=key,title,author_name,isbn,cover_i";
+        var uri = $"search.json?q={Uri.EscapeDataString(text)}&lang={ReaderLanguage}&limit={MaxSearchResults}"
+            + "&fields=key,title,author_name,isbn,cover_i,editions,editions.title,editions.isbn,editions.cover_i";
 
         var response = await httpClient.GetFromJsonAsync<SearchResponse>(uri, JsonOptions, cancellationToken);
 
@@ -82,32 +89,49 @@ internal sealed class OpenLibrarySource(HttpClient httpClient) : IBookCatalogSou
     }
 
     /// <summary>
-    /// Un résultat de recherche Open Library est une œuvre, qui regroupe toutes ses éditions (et leurs ISBN).
-    /// On retient le premier ISBN valable, en préférant les ISBN-13.
+    /// Un résultat de recherche Open Library est une œuvre, qui regroupe toutes ses éditions (et leurs ISBN). On montre
+    /// l'édition qu'Open Library a choisie pour le lecteur : son titre, son ISBN et sa couverture vont ensemble, et
+    /// l'ajouter donnera bien ce titre-là. Si elle n'a pas d'ISBN, on se rabat sur l'œuvre et l'un de ses ISBN.
     /// </summary>
     private static CatalogBook? ToCatalogBook(SearchDoc doc)
     {
-        var title = doc.Title?.Trim();
-        if (string.IsNullOrEmpty(title) || title.Length > Book.TitleMaxLength)
+        var authors = doc.AuthorName ?? [];
+        var workKey = ToWorkKey(doc.Key);
+
+        if (doc.Editions?.Docs?.FirstOrDefault() is { } edition
+            && UsableTitle(edition.Title) is { } editionTitle
+            && PreferredIsbn(edition.Isbn) is { } editionIsbn)
         {
-            return null;
+            return new CatalogBook(editionIsbn, editionTitle, authors, Summary: null, CoverAddress(edition.CoverI ?? doc.CoverI), workKey);
         }
 
-        var isbn = (doc.Isbn ?? [])
-            .OrderBy(candidate => candidate.Length == 13 ? 0 : 1)
-            .Select(candidate => Isbn.TryParse(candidate, out var parsed) ? parsed : null)
-            .FirstOrDefault(parsed => parsed is not null);
-
-        if (isbn is null)
-        {
-            return null;
-        }
-
-        var cover = doc.CoverI is { } coverId ? CoverAddress(coverId) : null;
-        return new CatalogBook(isbn, title, doc.AuthorName ?? [], Summary: null, cover, ToWorkKey(doc.Key));
+        return UsableTitle(doc.Title) is { } title && PreferredIsbn(doc.Isbn) is { } isbn
+            ? new CatalogBook(isbn, title, authors, Summary: null, CoverAddress(doc.CoverI), workKey)
+            : null;
     }
 
-    private static Uri? CoverAddress(long coverId) => ToUri($"https://covers.openlibrary.org/b/id/{coverId}-M.jpg");
+    private static string? UsableTitle(string? title) =>
+        title?.Trim() is { Length: > 0 and <= Book.TitleMaxLength } trimmed ? trimmed : null;
+
+    /// <summary>
+    /// Le premier ISBN valable, en préférant ceux des éditions de langue française (le groupe d'enregistrement 2,
+    /// ou 979-10 pour la France) : parmi les ISBN de toute une œuvre, le premier venu peut être celui d'une traduction.
+    /// Puis les ISBN-13, ceux des éditions récentes.
+    /// </summary>
+    private static Isbn? PreferredIsbn(IReadOnlyList<string>? candidates) =>
+        (candidates ?? [])
+            .Select(candidate => (Written: candidate, Parsed: Isbn.TryParse(candidate, out var parsed) ? parsed : null))
+            .Where(candidate => candidate.Parsed is not null)
+            .OrderBy(candidate => IsFrenchLanguage(candidate.Parsed!) ? 0 : 1)
+            .ThenBy(candidate => candidate.Written.Length == 13 ? 0 : 1)
+            .Select(candidate => candidate.Parsed)
+            .FirstOrDefault();
+
+    private static bool IsFrenchLanguage(Isbn isbn) =>
+        isbn.Value.StartsWith("9782", StringComparison.Ordinal) || isbn.Value.StartsWith("97910", StringComparison.Ordinal);
+
+    private static Uri? CoverAddress(long? coverId) =>
+        coverId is { } id ? ToUri($"https://covers.openlibrary.org/b/id/{id}-M.jpg") : null;
 
     private static Uri? ToUri(string? address) =>
         Uri.TryCreate(address, UriKind.Absolute, out var uri) ? uri : null;
@@ -126,7 +150,13 @@ internal sealed class OpenLibrarySource(HttpClient httpClient) : IBookCatalogSou
         string? Title,
         IReadOnlyList<string>? AuthorName,
         IReadOnlyList<string>? Isbn,
-        long? CoverI);
+        long? CoverI,
+        SearchEditions? Editions);
+
+    /// <summary>Avec « lang », Open Library joint à chaque œuvre l'édition qu'il retient, seule dans « docs ».</summary>
+    private sealed record SearchEditions(IReadOnlyList<SearchEdition>? Docs);
+
+    private sealed record SearchEdition(string? Title, IReadOnlyList<string>? Isbn, long? CoverI);
 
     private sealed record Edition(string? Title, IReadOnlyList<EditionAuthor>? Authors, EditionCover? Cover);
 

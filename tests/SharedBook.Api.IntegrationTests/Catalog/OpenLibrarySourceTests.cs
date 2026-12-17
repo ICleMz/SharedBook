@@ -38,7 +38,75 @@ public sealed class OpenLibrarySourceTests
         Assert.Equal(Isbn.Parse("9781547205257"), book.Isbn); // l'ISBN-13 est préféré
         Assert.Equal("https://covers.openlibrary.org/b/id/10708272-M.jpg", book.CoverUrl?.ToString());
         Assert.Equal(WorkKey.Parse("OL1112210W"), book.WorkKey);
-        Assert.Contains("q=le%20petit%20prince", Assert.Single(handler.Requests).Query, StringComparison.Ordinal);
+
+        var query = Assert.Single(handler.Requests).Query;
+        Assert.Contains("q=le%20petit%20prince", query, StringComparison.Ordinal);
+        Assert.Contains("lang=fr", query, StringComparison.Ordinal); // Open Library choisit l'édition en français
+    }
+
+    [Fact]
+    public async Task Search_ShowsTheEditionChosenForTheReader()
+    {
+        // Une réponse réelle (abrégée) à « keleana » : l'œuvre porte son titre original et les ISBN de ses 31 éditions,
+        // le premier étant celui d'une traduction chinoise. L'édition retenue pour un lecteur français est jointe.
+        const string response = """
+            {
+              "docs": [
+                {
+                  "key": "/works/OL16607146W",
+                  "title": "Throne of Glass",
+                  "author_name": ["Sarah J. Maas"],
+                  "isbn": ["9789571059723", "9781408832332"],
+                  "cover_i": 15251336,
+                  "editions": {
+                    "numFound": 1,
+                    "docs": [
+                      { "title": "Keleana. L'Assassineuse", "isbn": ["9782732456034", "2732456039"], "cover_i": 14836711 }
+                    ]
+                  }
+                }
+              ]
+            }
+            """;
+        var handler = FakeHttpHandler.Json(response);
+
+        var books = await new OpenLibrarySource(handler.CreateClient(OpenLibrarySource.BaseAddress))
+            .SearchAsync("keleana", Cancellation);
+
+        var book = Assert.Single(books);
+        Assert.Equal("Keleana. L'Assassineuse", book.Title);
+        Assert.Equal(Isbn.Parse("9782732456034"), book.Isbn); // l'ajouter donnera bien ce titre-là
+        Assert.Equal("https://covers.openlibrary.org/b/id/14836711-M.jpg", book.CoverUrl?.ToString());
+        Assert.Equal(["Sarah J. Maas"], book.Authors);
+        Assert.Equal(WorkKey.Parse("OL16607146W"), book.WorkKey);
+    }
+
+    [Fact]
+    public async Task Search_EditionWithoutIsbn_FallsBackOnTheWork_PreferringAFrenchIsbn()
+    {
+        // L'édition retenue n'a pas d'ISBN (on ne pourrait pas l'ajouter) : on montre l'œuvre, avec l'un de ses ISBN,
+        // de préférence celui d'une édition de langue française plutôt que le premier venu.
+        const string response = """
+            {
+              "docs": [
+                {
+                  "key": "/works/OL16607146W",
+                  "title": "Throne of Glass",
+                  "author_name": ["Sarah J. Maas"],
+                  "isbn": ["9789571059723", "2732456039", "9781408832332"],
+                  "editions": { "docs": [ { "title": "Keleana" } ] }
+                }
+              ]
+            }
+            """;
+
+        var books = await new OpenLibrarySource(FakeHttpHandler.Json(response).CreateClient(OpenLibrarySource.BaseAddress))
+            .SearchAsync("keleana", Cancellation);
+
+        var book = Assert.Single(books);
+        Assert.Equal("Throne of Glass", book.Title);
+        Assert.Equal(Isbn.Parse("9782732456034"), book.Isbn); // l'ISBN-10 « 2… » de l'édition française
+        Assert.Null(book.CoverUrl);
     }
 
     // Deux vues réelles (abrégées) de la même édition. Dans « details », Open Library n'a pas toujours le nom des
