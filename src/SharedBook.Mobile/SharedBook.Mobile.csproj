@@ -49,6 +49,13 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
   </ItemGroup>
 
+  <!-- « Se connecter avec Google » sur Android passe par le gestionnaire d'identifiants du téléphone. -->
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+    <PackageReference Include="Xamarin.AndroidX.Credentials" />
+    <PackageReference Include="Xamarin.AndroidX.Credentials.PlayServicesAuth" />
+    <PackageReference Include="Xamarin.GoogleAndroid.Libraries.Identity.GoogleId" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\SharedBook.Contracts\SharedBook.Contracts.csproj" />
     <!-- View models, appels à l'API et session : tout ce qui se teste sans téléphone. -->

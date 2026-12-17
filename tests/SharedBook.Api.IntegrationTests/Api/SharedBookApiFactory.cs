@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using SharedBook.Application.Accounts;
 using SharedBook.Application.Books;
+using SharedBook.Domain.Accounts;
 using SharedBook.Infrastructure.Authentication;
 
 namespace SharedBook.Api.IntegrationTests.Api;
@@ -18,7 +19,9 @@ public sealed class SharedBookApiFactory(string connectionString) : WebApplicati
     /// <summary>Une clé réservée aux tests. La vraie est générée par Aspire et n'est jamais dans le dépôt.</summary>
     public const string SigningKey = "cle-de-signature-reservee-aux-tests-d-integration";
 
-    public FakeGoogle Google { get; } = new();
+    public FakeIdentityProvider Google { get; } = new(LoginProvider.Google);
+
+    public FakeIdentityProvider Apple { get; } = new(LoginProvider.Apple);
 
     public FakeCatalog Catalog { get; } = new();
 
@@ -30,12 +33,13 @@ public sealed class SharedBookApiFactory(string connectionString) : WebApplicati
         // Les requêtes SQL d'EF Core sont journalisées en détail : utile en développement, trop bavard dans les tests.
         builder.UseSetting("Logging:LogLevel:Microsoft.EntityFrameworkCore", "Warning");
 
-        // Seuls les services extérieurs sont remplacés (la connexion Google, les catalogues de livres) :
+        // Seuls les services extérieurs sont remplacés (la connexion Google et Apple, les catalogues de livres) :
         // tout le reste est le vrai.
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<IIdTokenValidator>();
             services.AddSingleton<IIdTokenValidator>(Google);
+            services.AddSingleton<IIdTokenValidator>(Apple);
             services.AddSingleton<IIdTokenValidator, DevelopmentIdTokenValidator>();
 
             services.RemoveAll<IBookCatalog>();

@@ -8,7 +8,7 @@
               App iPhone (.NET MAUI)
                       │  HTTPS / JSON
                       ▼
-        API ASP.NET Core (.NET 11) ───── Google (vérifie la connexion)
+        API ASP.NET Core (.NET 11) ───── Google, Apple (vérifient la connexion)
            │                │        └─── Google Books / Open Library
            ▼                ▼
        SQL Server      Azure Blob Storage
@@ -28,7 +28,7 @@ Tout est en C#, de l'app au serveur : l'app et l'API partagent les mêmes objets
 | Organisation du serveur | **Clean Architecture** : Domain, Application, Infrastructure, Api | Les règles métier sont isolées et testables sans base ni HTTP. |
 | Base de données | **SQL Server** avec **Entity Framework Core** | Référence des stacks Microsoft, déjà installé. EF Core est imposé. |
 | Vocaux | **Azure Blob Storage** (émulateur Azurite en local) | Les fichiers ne vont pas en base. Stockage peu cher, intégré à l'écosystème. |
-| Connexion | **Google**, puis jetons propres à l'API | Le reste de l'app ne dépend pas de Google. Ajouter Apple ou un compte email revient à ajouter un fournisseur. |
+| Connexion | **Google** et **Apple**, puis jetons propres à l'API | Le reste de l'app ne dépend ni de Google ni d'Apple. Ajouter un compte email reviendrait à ajouter un fournisseur. |
 | Catalogue de livres | **Google Books**, **Open Library** en secours | Bonne couverture des livres français. Les deux derrière une interface commune. |
 | Développement local | **Aspire** | Lance l'API, SQL Server et Azurite en une commande, avec un tableau de bord des logs. |
 | Tests | **xUnit**, **Testcontainers**, tests d'architecture | Voir la section Tests. |
@@ -51,7 +51,7 @@ Tout est en C#, de l'app au serveur : l'app et l'API partagent les mêmes objets
 
 - **Domain** : les entités (`User`, `Book`, `Reading`, `Reaction`, `Friendship`) et leurs règles. Aucune dépendance externe : ni EF Core, ni ASP.NET.
 - **Application** : les cas d'usage (« terminer un chapitre », « publier une réaction », « ajouter un ami »), rangés par fonctionnalité. Elle définit les interfaces dont elle a besoin (dépôt de données, stockage de fichiers, catalogue de livres) sans les implémenter.
-- **Infrastructure** : les implémentations concrètes de ces interfaces (EF Core et SQL Server, Azure Blob Storage, Google, Google Books, Open Library).
+- **Infrastructure** : les implémentations concrètes de ces interfaces (EF Core et SQL Server, Azure Blob Storage, Google, Apple, Google Books, Open Library).
 - **Api** : les points d'entrée HTTP. Ils restent minces et ne font qu'appeler la couche Application. C'est aussi là qu'on assemble le tout (injection de dépendances).
 
 **La règle d'or :** les dépendances pointent vers Domain, jamais l'inverse. Des tests d'architecture le vérifient automatiquement.
@@ -74,7 +74,7 @@ Tout est en C#, de l'app au serveur : l'app et l'API partagent les mêmes objets
 
 | Cas d'usage | Gestionnaire |
 |---|---|
-| Se connecter avec Google | `SignInHandler` (crée le compte à la première connexion) |
+| Se connecter avec Google ou Apple | `SignInHandler` (crée le compte à la première connexion) |
 | Prolonger la session | `RefreshSessionHandler` |
 | Se déconnecter | `SignOutHandler` |
 | Voir son profil | `GetCurrentUserHandler` |
@@ -98,7 +98,7 @@ Toutes exigent un utilisateur connecté, sauf la connexion et les contrôles de 
 
 | Route | Rôle |
 |---|---|
-| `POST /auth/google`, `POST /auth/refresh`, `POST /auth/sign-out` | Connexion (voir plus bas) |
+| `POST /auth/google`, `POST /auth/apple`, `POST /auth/refresh`, `POST /auth/sign-out` | Connexion (voir plus bas). Apple reçoit aussi le nom, à la première connexion : `{ "idToken": "…", "displayName": "Léa Martin" }` |
 | `POST /auth/dev` | Développement seulement : se connecter avec un simple prénom, `{ "displayName": "Léa" }`. La route n'existe pas ailleurs |
 | `GET /me` | Mon profil, avec mon code ami et le mode de lecture de mes prochains livres |
 | `PUT /me/reading-mode` | Le mode de lecture de mes prochains livres : `{ "mode": "landmarks" }` (`surprise`, `landmarks` ou `everything`) |
@@ -202,15 +202,17 @@ Deux projets, pour que la logique de l'app se teste sans téléphone :
 
 ### Connexion
 
-1. L'app demande à Google de connecter l'utilisateur et reçoit un jeton d'identité Google.
-2. Elle l'envoie à l'API (`POST /auth/google`), qui le vérifie : signé par Google, émis pour SharedBook, pas expiré.
+1. L'app demande à Google ou à Apple de connecter l'utilisateur, et reçoit un jeton d'identité.
+2. Elle l'envoie à l'API (`POST /auth/google` ou `POST /auth/apple`), qui le vérifie : signé par le fournisseur, émis pour SharedBook, pas expiré.
 3. L'API crée ou retrouve le compte, ouvre une **session** pour l'appareil, puis délivre **ses propres jetons** : un jeton d'accès de 15 minutes et un jeton de rafraîchissement.
-4. Quand le jeton d'accès expire, l'app en demande un nouveau (`POST /auth/refresh`) sans repasser par Google.
+4. Quand le jeton d'accès expire, l'app en demande un nouveau (`POST /auth/refresh`) sans repasser par le fournisseur.
 
 | Sujet | Choix |
 |---|---|
-| Vérification du jeton Google | Norme OpenID Connect : l'API lit les clés publiques de Google (et les relit quand Google en change), puis vérifie la signature, l'émetteur, l'application destinataire et la date d'expiration. Apple suit la même norme : l'ajouter sera un simple réglage. |
-| Lien avec Google | Par l'identifiant Google de la personne (`sub`), qui ne change jamais, contrairement à l'email. SharedBook ne garde ni l'email ni la photo : seulement le nom affiché. |
+| Vérification du jeton | Norme OpenID Connect, suivie par Google comme par Apple : l'API lit les clés publiques du fournisseur (et les relit quand il en change), puis vérifie la signature, l'émetteur, l'application destinataire et la date d'expiration. Un seul vérificateur, `OpenIdConnectIdTokenValidator`, réglé une fois pour chaque fournisseur. |
+| Lien avec le fournisseur | Par l'identifiant de la personne chez lui (`sub`), qui ne change jamais, contrairement à l'email. SharedBook ne garde ni l'email ni la photo : seulement le nom affiché. |
+| Le nom avec Apple | Apple ne met jamais le nom dans son jeton, et ne le donne à l'app qu'à la toute première connexion. L'app le transmet alors à côté du jeton ; l'API ne s'en sert qu'à la création du compte. Sans nom (la personne l'a caché), le compte s'appelle « Lecteur », modifiable ensuite. |
+| Applications destinataires | L'API n'accepte que les jetons émis pour les identifiants clients de SharedBook, déclarés dans `Authentication:Google:ClientIds` (le client « Web » utilisé par Android, et le client iOS) et `Authentication:Apple:ClientIds` (l'identifiant de l'app iPhone, `com.sharedbook.app`). Un jeton Google présenté à `/auth/apple` est refusé : chaque route n'écoute que son fournisseur. |
 | Jeton d'accès | Un JWT signé par l'API (HMAC-SHA256), qui ne contient que l'identifiant de l'utilisateur. Il n'est pas stocké : l'API vérifie sa signature à chaque requête. |
 | Jeton de rafraîchissement | 32 octets aléatoires. La base n'en garde que l'empreinte SHA-256 : une fuite de la base ne permet pas d'ouvrir les sessions. |
 | Rotation | Chaque rafraîchissement remplace le jeton. Si un ancien jeton revient, il a sans doute été copié : la session est fermée par précaution. L'app ne doit donc jamais lancer deux rafraîchissements en même temps. |
@@ -219,9 +221,19 @@ Deux projets, pour que la logique de l'app se teste sans téléphone :
 | Clé de signature | Jamais dans le dépôt. En local, Aspire la génère au premier lancement et la garde sur la machine. En production, elle viendra d'Azure Key Vault. |
 | Erreurs | Au format « Problem Details » (RFC 9457), avec un message en français que l'app peut afficher : 400 règle non respectée, 401 connexion refusée, 404 introuvable, 409 conflit. |
 
-**Pourquoi pas ASP.NET Core Identity ?** Il apporte son propre modèle d'utilisateur, ses tables et ses écrans de connexion par mot de passe. Ici, le compte est un `User` du Domain, la seule connexion est Google, et l'API n'a besoin que d'émettre et de vérifier ses jetons. Le faire nous-mêmes reste court, et chaque règle est visible et testée.
+**Pourquoi pas ASP.NET Core Identity ?** Il apporte son propre modèle d'utilisateur, ses tables et ses écrans de connexion par mot de passe. Ici, le compte est un `User` du Domain, on ne se connecte qu'avec Google ou Apple, et l'API n'a besoin que d'émettre et de vérifier ses jetons. Le faire nous-mêmes reste court, et chaque règle est visible et testée.
 
-Un compte peut être relié à plusieurs fournisseurs (Google aujourd'hui, Apple demain). Apple exige « Se connecter avec Apple » pour publier sur l'App Store dès qu'une app propose la connexion Google : ce sera à ajouter avant la publication.
+Apple exige « Se connecter avec Apple » pour publier sur l'App Store dès qu'une app propose la connexion Google : c'est pourquoi les deux arrivent ensemble. Un compte peut être relié à plusieurs fournisseurs, mais l'app ne propose pas encore de relier un compte Google et un compte Apple : se connecter avec l'un puis l'autre crée deux comptes.
+
+**Dans l'app**, chaque téléphone a sa façon de faire, derrière une seule interface (`IExternalSignIn`) :
+
+| Plateforme | Google | Apple |
+|---|---|---|
+| Android | Le gestionnaire d'identifiants du téléphone (Credential Manager) : il affiche les comptes Google du téléphone et remet directement un jeton émis pour le client « Web » de SharedBook | Pas proposé |
+| iPhone | La page de Google, dans une fenêtre sécurisée du système (`WebAuthenticator`). OAuth 2.0 avec PKCE : pas de secret dans l'app, l'app échange elle-même le code contre le jeton | La feuille native « Se connecter avec Apple » (`AppleSignInAuthenticator`), qui demande le nom mais pas l'email |
+| Windows | Pas proposé : la version Windows ne sert qu'à tester, avec la connexion de développement | Pas proposé |
+
+Tant que les identifiants clients Google ne sont pas déclarés dans l'app (`SignInSettings`), le bouton Google reste désactivé. La connexion de développement n'apparaît que dans les versions Debug de l'app.
 
 ### Publier un vocal
 
@@ -243,9 +255,9 @@ Format AAC (fichier `.m4a`), **3 minutes maximum**, soit 1 à 2 Mo par vocal.
 | Niveau | Ce qu'on teste | Outils |
 |---|---|---|
 | Unitaires | Les règles de Domain (visibilité, progression de lecture…) et les cas d'usage d'Application. Pour ces derniers, des *fakes* (dépôts en mémoire, horloge arrêtée) remplacent la base : on vérifie l'état final plutôt que la suite des appels | xUnit |
-| Intégration | L'enregistrement en base de chaque entité et les contraintes, les cas d'usage branchés sur les vrais dépôts et le vrai conteneur d'injection, puis l'API de bout en bout (vraies requêtes HTTP, API démarrée en mémoire), avec une vraie base SQL Server lancée dans Docker. Seul Google est remplacé par un faux ; la vérification des jetons Google est testée à part, avec des jetons signés par nos propres clés RSA | xUnit, Testcontainers, WebApplicationFactory |
+| Intégration | L'enregistrement en base de chaque entité et les contraintes, les cas d'usage branchés sur les vrais dépôts et le vrai conteneur d'injection, puis l'API de bout en bout (vraies requêtes HTTP, API démarrée en mémoire), avec une vraie base SQL Server lancée dans Docker. Seuls Google et Apple sont remplacés par des faux ; la vérification des jetons est testée à part, avec des jetons signés par nos propres clés RSA | xUnit, Testcontainers, WebApplicationFactory |
 | Contrat | Les adaptateurs des catalogues face aux **vrais** Google Books et Open Library, pour vérifier qu'ils comprennent toujours leurs réponses. Ils dépendent du réseau : ils ne tournent qu'à la demande, jamais dans la CI | xUnit (tests `Explicit`) |
-| App mobile | Les view models et la session de `SharedBook.Mobile.Core` : validation d'une réaction, renouvellement des jetons (un seul à la fois, même sous appels simultanés), retour à la connexion si la session est refusée. Des fakes remplacent l'API, l'horloge et la navigation | xUnit |
+| App mobile | Les view models et la session de `SharedBook.Mobile.Core` : validation d'une réaction, renouvellement des jetons (un seul à la fois, même sous appels simultanés), retour à la connexion si la session est refusée, connexion Google et Apple (fenêtre fermée, erreur du fournisseur, nom transmis à Apple), PKCE vérifié sur l'exemple de la RFC 7636. Des fakes remplacent l'API, l'horloge, la navigation et les fournisseurs | xUnit |
 | Architecture | Le respect des dépendances entre couches, en lisant les références de chaque assembly, et la concordance entre les énumérations du Domain et celles des Contracts | xUnit, réflexion |
 
 ## Tester sur iPhone sans Mac

@@ -75,7 +75,7 @@ Mieux vaut démarrer l'émulateur avant F5 : quand Visual Studio le lance lui-m�
 
 L'émulateur joint l'API de la machine à l'adresse `http://10.0.2.2:5118`. C'est la seule adresse que l'app a le droit d'appeler en http (`Platforms/Android/Resources/xml/network_security_config.xml`).
 
-**La connexion de développement.** Tant que la connexion Google n'est pas branchée, l'écran de connexion propose des lecteurs de démo, et un champ pour entrer n'importe quel prénom : le même prénom retrouve le même compte. Cette connexion (`POST /auth/dev`) n'existe que dans l'environnement de développement.
+**La connexion de développement.** Dans les versions Debug de l'app, l'écran de connexion propose aussi des lecteurs de démo, et un champ pour entrer n'importe quel prénom : le même prénom retrouve le même compte. Cette connexion (`POST /auth/dev`) n'existe que dans l'environnement de développement.
 
 **Les données de démo.** Lancée par Aspire, l'API crée une seule fois quatre lecteurs, de quoi vivre tout de suite le moment où l'on découvre les réactions de ses amis :
 
@@ -88,10 +88,40 @@ Pour repartir de zéro, supprimer le volume Docker de SQL Server créé par Aspi
 
 ## La connexion
 
-L'app se connecte avec Google, puis utilise les jetons de l'API (détails dans [architecture.md](docs/architecture.md#connexion)).
+L'app se connecte avec Google (Android et iPhone) ou Apple (iPhone), puis utilise les jetons de l'API (détails dans [architecture.md](docs/architecture.md#connexion)). La clé qui signe les jetons de l'API est générée par Aspire au premier lancement et gardée sur la machine, hors du dépôt : rien à faire. Les tests remplacent Google et Apple par des faux : ils n'ont besoin d'aucun réglage.
 
-- **La clé qui signe les jetons** est générée par Aspire au premier lancement et gardée sur la machine, hors du dépôt : rien à faire.
-- **Les identifiants clients Google** (console Google Cloud) se déclarent dans `Authentication:Google:ClientIds`. Ils seront créés avec l'app mobile ; d'ici là, `POST /auth/google` répond que la connexion n'est pas configurée, et les tests remplacent Google par un faux.
+### Google
+
+Dans la [console Google Cloud](https://console.cloud.google.com/), avec le projet de SharedBook :
+
+1. **Google Auth Platform › Branding** : le nom de l'app (SharedBook) et une adresse de contact. Tant que l'app est « en test », seuls les comptes ajoutés dans **Audience › Utilisateurs test** peuvent se connecter.
+2. **Clients › Créer un client**, trois fois :
+   - **Application Web** : c'est pour lui que Google émet les jetons sur Android. Aucune adresse de redirection à remplir.
+   - **Android** : le nom du package `com.sharedbook.app` et l'empreinte SHA-1 du certificat qui signe l'app. En développement, celui de débogage, à lire avec la commande ci-dessous. Ce client n'apparaît pas dans le code : Google s'en sert pour reconnaître l'app.
+   - **iOS** : l'identifiant de l'app `com.sharedbook.app`.
+3. Copier les identifiants des clients **Web** et **iOS** dans l'app (`src/SharedBook.Mobile/Services/SignInSettings.cs`), et les déclarer à l'API, qui n'accepte que les jetons émis pour eux :
+
+```bash
+dotnet user-secrets set "Authentication:Google:ClientIds:0" "<client Web>.apps.googleusercontent.com" --project src/SharedBook.Api
+dotnet user-secrets set "Authentication:Google:ClientIds:1" "<client iOS>.apps.googleusercontent.com" --project src/SharedBook.Api
+```
+
+4. Pour l'iPhone, déclarer aussi le schéma de retour dans `Platforms/iOS/Info.plist` : l'identifiant du client iOS à l'envers (`com.googleusercontent.apps.<…>`), dans `CFBundleURLTypes`.
+
+L'empreinte SHA-1 du certificat de débogage (le mot de passe `android` est celui, connu de tous, des certificats de débogage) :
+
+```bash
+keytool -list -v -keystore "%LOCALAPPDATA%\Xamarin\Mono for Android\debug.keystore" -alias androiddebugkey -storepass android
+```
+
+Sur l'émulateur, il faut un compte Google ajouté dans les réglages du téléphone : c'est lui que propose la fenêtre de connexion.
+
+### Apple
+
+« Se connecter avec Apple » demande le programme Apple Developer et une compilation iOS (voir [Tester sur iPhone sans Mac](docs/architecture.md#tester-sur-iphone-sans-mac)) :
+
+1. Sur [developer.apple.com](https://developer.apple.com/account/resources/identifiers/list), créer l'identifiant de l'app `com.sharedbook.app` et y cocher la capacité **Sign In with Apple**. L'app la déclare déjà (`Platforms/iOS/Entitlements.plist`).
+2. L'API accepte déjà les jetons émis pour `com.sharedbook.app` (`Authentication:Apple:ClientIds`, dans `appsettings.json` : ce n'est pas un secret). Si l'identifiant de l'app change, le changer aussi là.
 
 ## Le catalogue de livres
 

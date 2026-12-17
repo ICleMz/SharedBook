@@ -8,6 +8,10 @@ public interface IAuthApiClient
 {
     Task<AuthTokensResponse> SignInForDevelopmentAsync(string displayName, CancellationToken cancellationToken);
 
+    Task<AuthTokensResponse> SignInWithGoogleAsync(string idToken, CancellationToken cancellationToken);
+
+    Task<AuthTokensResponse> SignInWithAppleAsync(string idToken, string? displayName, CancellationToken cancellationToken);
+
     Task<AuthTokensResponse> RefreshAsync(string refreshToken, CancellationToken cancellationToken);
 
     Task SignOutAsync(string refreshToken, CancellationToken cancellationToken);
@@ -17,6 +21,12 @@ public sealed class AuthApiClient(HttpClient httpClient) : IAuthApiClient
 {
     public Task<AuthTokensResponse> SignInForDevelopmentAsync(string displayName, CancellationToken cancellationToken) =>
         PostAsync<AuthTokensResponse>("auth/dev", new DevelopmentSignInRequest(displayName), cancellationToken);
+
+    public Task<AuthTokensResponse> SignInWithGoogleAsync(string idToken, CancellationToken cancellationToken) =>
+        PostAsync<AuthTokensResponse>("auth/google", new SignInWithGoogleRequest(idToken), cancellationToken);
+
+    public Task<AuthTokensResponse> SignInWithAppleAsync(string idToken, string? displayName, CancellationToken cancellationToken) =>
+        PostAsync<AuthTokensResponse>("auth/apple", new SignInWithAppleRequest(idToken, displayName), cancellationToken);
 
     public Task<AuthTokensResponse> RefreshAsync(string refreshToken, CancellationToken cancellationToken) =>
         PostAsync<AuthTokensResponse>("auth/refresh", new RefreshSessionRequest(refreshToken), cancellationToken);

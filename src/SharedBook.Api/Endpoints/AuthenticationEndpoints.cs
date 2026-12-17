@@ -7,7 +7,7 @@ namespace SharedBook.Api.Endpoints;
 
 /// <summary>
 /// Les points d'entrée de la connexion. Ils sont ouverts à tous (on n'est pas encore connecté),
-/// mais chacun exige une preuve : un jeton Google, ou un jeton de rafraîchissement.
+/// mais chacun exige une preuve : un jeton Google ou Apple, ou un jeton de rafraîchissement.
 /// </summary>
 internal static class AuthenticationEndpoints
 {
@@ -18,6 +18,7 @@ internal static class AuthenticationEndpoints
             .WithTags("Connexion");
 
         auth.MapPost("/google", SignInWithGoogleAsync);
+        auth.MapPost("/apple", SignInWithAppleAsync);
         auth.MapPost("/refresh", RefreshAsync);
         auth.MapPost("/sign-out", SignOutAsync);
 
@@ -49,6 +50,17 @@ internal static class AuthenticationEndpoints
         CancellationToken cancellationToken)
     {
         var tokens = await handler.HandleAsync(new SignInCommand(LoginProvider.Google, request.IdToken), cancellationToken);
+        return TypedResults.Ok(ToResponse(tokens));
+    }
+
+    private static async Task<Ok<AuthTokensResponse>> SignInWithAppleAsync(
+        SignInWithAppleRequest request,
+        SignInHandler handler,
+        CancellationToken cancellationToken)
+    {
+        var tokens = await handler.HandleAsync(
+            new SignInCommand(LoginProvider.Apple, request.IdToken, request.DisplayName),
+            cancellationToken);
         return TypedResults.Ok(ToResponse(tokens));
     }
 

@@ -8,7 +8,7 @@ namespace SharedBook.Application.Accounts;
 public sealed record ExternalIdentity(LoginProvider Provider, string Subject, string? DisplayName);
 
 /// <summary>
-/// Vérifie le jeton d'identité remis à l'app par un fournisseur de connexion (Google, plus tard Apple).
+/// Vérifie le jeton d'identité remis à l'app par un fournisseur de connexion (Google ou Apple).
 /// Il y a une implémentation par fournisseur : en ajouter un, c'est ajouter une classe.
 /// </summary>
 public interface IIdTokenValidator

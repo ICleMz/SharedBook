@@ -10,7 +10,7 @@ namespace SharedBook.Api.IntegrationTests.Api;
 
 /// <summary>
 /// La connexion, vue de l'app : de vraies requêtes HTTP vers la vraie API, avec SQL Server derrière.
-/// Seul Google est simulé.
+/// Seuls Google et Apple sont simulés.
 /// </summary>
 [Collection(DatabaseCollection.Name)]
 public sealed class AuthenticationApiTests(SqlServerFixture database)
@@ -39,6 +39,48 @@ public sealed class AuthenticationApiTests(SqlServerFixture database)
         var second = await GetProfileAsync(client, (await SignInAsync(client, secondIdToken)).AccessToken);
 
         Assert.Equal(first.Id, second.Id);
+    }
+
+    [Fact]
+    public async Task SignInWithApple_TakesTheNameSentByTheApp_TheFirstTimeOnly()
+    {
+        // Apple ne met pas le nom dans son jeton : il ne le donne qu'une fois, à l'app, qui le transmet.
+        using var client = database.CreateApiClient();
+        var firstIdToken = database.Apple.IssueTokenFor(displayName: null);
+        var laterIdToken = database.Apple.IssueAnotherTokenFor(firstIdToken);
+
+        var first = await SignInWithAppleAsync(client, new SignInWithAppleRequest(firstIdToken, "Manon"));
+        var later = await SignInWithAppleAsync(client, new SignInWithAppleRequest(laterIdToken));
+
+        var firstProfile = await GetProfileAsync(client, first.AccessToken);
+        var laterProfile = await GetProfileAsync(client, later.AccessToken);
+        Assert.Equal("Manon", firstProfile.DisplayName);
+        Assert.Equal(firstProfile.Id, laterProfile.Id); // le même compte, avec le même nom
+        Assert.Equal("Manon", laterProfile.DisplayName);
+    }
+
+    [Fact]
+    public async Task SignInWithApple_WithoutAName_UsesADefaultName()
+    {
+        using var client = database.CreateApiClient();
+
+        var tokens = await SignInWithAppleAsync(client, new SignInWithAppleRequest(database.Apple.IssueTokenFor(displayName: null)));
+
+        Assert.Equal("Lecteur", (await GetProfileAsync(client, tokens.AccessToken)).DisplayName);
+    }
+
+    [Fact]
+    public async Task SignInWithApple_GoogleTokenIsRefused()
+    {
+        // Un jeton Google présenté comme un jeton Apple ne passe pas : chaque fournisseur a son vérificateur.
+        using var client = database.CreateApiClient();
+
+        var response = await client.PostAsJsonAsync(
+            "/auth/apple",
+            new SignInWithAppleRequest(database.Google.IssueTokenFor("Léa")),
+            Cancellation);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
@@ -124,6 +166,9 @@ public sealed class AuthenticationApiTests(SqlServerFixture database)
 
     private static Task<AuthTokensResponse> SignInAsync(HttpClient client, string googleIdToken) =>
         PostAsync<AuthTokensResponse>(client, "/auth/google", new SignInWithGoogleRequest(googleIdToken));
+
+    private static Task<AuthTokensResponse> SignInWithAppleAsync(HttpClient client, SignInWithAppleRequest request) =>
+        PostAsync<AuthTokensResponse>(client, "/auth/apple", request);
 
     private static async Task<CurrentUserResponse> GetProfileAsync(HttpClient client, string accessToken)
     {

@@ -148,7 +148,7 @@ Niveaux de visibilité d'une réaction, du plus restreint au plus large :
 
 ### V1 : le cœur
 
-- Compte avec connexion Google
+- Compte avec connexion Google ou Apple
 - Recherche et ajout d'un livre depuis une base publique, les éditions d'une même œuvre regroupées
 - Démarrer une lecture, avancer d'un ou de plusieurs chapitres
 - Ajouter un livre déjà lu

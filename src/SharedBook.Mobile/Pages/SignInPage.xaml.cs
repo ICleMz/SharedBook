@@ -10,6 +10,11 @@ public partial class SignInPage : ContentPage
     {
         InitializeComponent();
         BindingContext = _viewModel = viewModel;
+
+#if DEBUG
+        // La connexion par simple nom n'existe que pour développer : l'API ne l'ouvre qu'en environnement de développement.
+        DevelopmentSignIn.IsVisible = true;
+#endif
     }
 
     protected override async void OnAppearing()

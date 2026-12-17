@@ -42,6 +42,7 @@ public static class MauiProgram
         services.AddSingleton<INavigator, ShellNavigator>();
         services.AddSingleton<IShareService, MauiShareService>();
         services.AddSingleton<IDialogService, MauiDialogService>();
+        services.AddSingleton<IExternalSignIn, ExternalSignIn>();
         services.AddSingleton<ThemeService>();
         services.AddSingleton<IThemeService>(provider => provider.GetRequiredService<ThemeService>());
 

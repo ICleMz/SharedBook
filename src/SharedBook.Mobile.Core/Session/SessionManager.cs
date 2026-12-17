@@ -31,6 +31,14 @@ public sealed class SessionManager(IAuthApiClient authApi, ISessionStore store, 
     public async Task SignInForDevelopmentAsync(string displayName, CancellationToken cancellationToken) =>
         await SaveAsync(await authApi.SignInForDevelopmentAsync(displayName, cancellationToken));
 
+    /// <summary>Présente à l'API le jeton que Google ou Apple a remis à l'app, et garde les jetons de l'API.</summary>
+    public async Task SignInWithAsync(ExternalProvider provider, ExternalCredential credential, CancellationToken cancellationToken) =>
+        await SaveAsync(provider switch
+        {
+            ExternalProvider.Apple => await authApi.SignInWithAppleAsync(credential.IdToken, credential.DisplayName, cancellationToken),
+            _ => await authApi.SignInWithGoogleAsync(credential.IdToken, cancellationToken),
+        });
+
     /// <summary>Le jeton d'accès à joindre aux requêtes, renouvelé s'il expire bientôt ; null si personne n'est connecté.</summary>
     public async Task<string?> GetAccessTokenAsync(CancellationToken cancellationToken)
     {

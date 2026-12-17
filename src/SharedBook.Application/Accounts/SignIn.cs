@@ -5,11 +5,15 @@ using SharedBook.Domain.Users;
 
 namespace SharedBook.Application.Accounts;
 
-/// <summary>L'app envoie le jeton d'identité que le fournisseur (Google) lui a remis.</summary>
-public sealed record SignInCommand(LoginProvider Provider, string IdToken);
+/// <summary>L'app envoie le jeton d'identité que le fournisseur (Google, Apple) lui a remis.</summary>
+/// <param name="DisplayName">
+/// Le nom que l'app a reçu à côté du jeton, s'il y en a un. Apple ne met jamais le nom dans son jeton : il ne le donne
+/// qu'une fois, à l'app, lors de la toute première connexion. Il ne sert qu'à nommer un compte qu'on crée.
+/// </param>
+public sealed record SignInCommand(LoginProvider Provider, string IdToken, string? DisplayName = null);
 
 /// <summary>
-/// Connecte quelqu'un avec son compte Google. À la première connexion, le compte SharedBook est créé.
+/// Connecte quelqu'un avec son compte Google ou Apple. À la première connexion, le compte SharedBook est créé.
 /// Une session est ouverte pour l'appareil, et l'API remet ses propres jetons.
 /// </summary>
 public sealed class SignInHandler(
@@ -34,9 +38,15 @@ public sealed class SignInHandler(
         var validator = idTokenValidators.SingleOrDefault(validator => validator.Provider == command.Provider)
             ?? throw new AuthenticationFailedException($"La connexion avec {command.Provider} n'est pas prise en charge.");
 
-        // C'est ici qu'on vérifie que le jeton vient bien de Google, et qu'il a été émis pour notre app.
+        // C'est ici qu'on vérifie que le jeton vient bien du fournisseur, et qu'il a été émis pour notre app.
         var identity = await validator.ValidateAsync(command.IdToken, cancellationToken);
         var now = timeProvider.GetUtcNow();
+
+        // Le nom du jeton fait foi ; sinon, celui que l'app a reçu à côté (Apple).
+        if (string.IsNullOrWhiteSpace(identity.DisplayName) && !string.IsNullOrWhiteSpace(command.DisplayName))
+        {
+            identity = identity with { DisplayName = command.DisplayName };
+        }
 
         var login = await externalLogins.FindAsync(identity.Provider, identity.Subject, cancellationToken);
         var userId = login?.UserId ?? CreateAccount(identity, now);
@@ -50,7 +60,7 @@ public sealed class SignInHandler(
         return AuthTokens.For(accessTokens.Issue(userId, now), refreshToken, session);
     }
 
-    /// <summary>Première connexion : on crée le compte et on le relie à l'identité Google.</summary>
+    /// <summary>Première connexion : on crée le compte et on le relie à l'identité du fournisseur.</summary>
     private UserId CreateAccount(ExternalIdentity identity, DateTimeOffset now)
     {
         var user = User.Create(DisplayNameFrom(identity));

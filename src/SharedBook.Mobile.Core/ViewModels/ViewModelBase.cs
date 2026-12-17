@@ -39,6 +39,10 @@ public abstract partial class ViewModelBase : ObservableObject
         {
             ErrorMessage = "Impossible de joindre SharedBook. Vérifie ta connexion.";
         }
+        catch (Session.ExternalSignInException exception)
+        {
+            ErrorMessage = exception.Message;
+        }
         finally
         {
             IsBusy = false;

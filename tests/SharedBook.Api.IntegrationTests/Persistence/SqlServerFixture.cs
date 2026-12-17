@@ -39,7 +39,10 @@ public sealed class SqlServerFixture : IAsyncLifetime
         _api ?? throw new InvalidOperationException("La fixture n'a pas encore été initialisée.");
 
     /// <summary>Le faux Google utilisé par l'API de test.</summary>
-    public FakeGoogle Google => Api.Google;
+    public FakeIdentityProvider Google => Api.Google;
+
+    /// <summary>Le faux Apple utilisé par l'API de test.</summary>
+    public FakeIdentityProvider Apple => Api.Apple;
 
     /// <summary>Le faux catalogue de livres utilisé par l'API de test.</summary>
     public FakeCatalog Catalog => Api.Catalog;

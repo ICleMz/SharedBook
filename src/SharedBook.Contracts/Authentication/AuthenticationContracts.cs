@@ -4,6 +4,12 @@ namespace SharedBook.Contracts.Authentication;
 public sealed record SignInWithGoogleRequest(string IdToken);
 
 /// <summary>
+/// Envoyé par l'app après « Se connecter avec Apple » : le jeton d'identité d'Apple, et le nom de la personne quand
+/// Apple l'a donné (seulement à la toute première connexion : il n'est jamais dans le jeton).
+/// </summary>
+public sealed record SignInWithAppleRequest(string IdToken, string? DisplayName = null);
+
+/// <summary>
 /// La connexion de développement : un simple nom (« Léa »), sans Google. Disponible seulement quand l'API tourne
 /// en développement, sur le PC.
 /// </summary>

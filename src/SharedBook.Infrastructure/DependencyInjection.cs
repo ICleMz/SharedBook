@@ -94,22 +94,33 @@ public static class DependencyInjection
             builder.Services.AddSingleton<IIdTokenValidator, DevelopmentIdTokenValidator>();
         }
 
-        // La connexion Google. Un seul objet pour toute l'application, qui garde les clés de Google en cache.
+        // Google et Apple suivent la même norme (OpenID Connect) : le même vérificateur, deux réglages.
+        // Un seul objet par fournisseur pour toute l'application, qui garde ses clés en cache.
         builder.Services.AddOptions<GoogleAuthenticationOptions>().BindConfiguration(GoogleAuthenticationOptions.SectionName);
-        builder.Services.AddSingleton<IIdTokenValidator>(services =>
-        {
-            var options = services.GetRequiredService<IOptions<GoogleAuthenticationOptions>>().Value;
-            var configurationManager = new ConfigurationManager<OpenIdConnectConfiguration>(
-                GoogleAuthenticationOptions.MetadataAddress,
-                new OpenIdConnectConfigurationRetriever());
+        builder.Services.AddSingleton<IIdTokenValidator>(services => CreateValidator(
+            LoginProvider.Google,
+            GoogleAuthenticationOptions.MetadataAddress,
+            GoogleAuthenticationOptions.Issuers,
+            services.GetRequiredService<IOptions<GoogleAuthenticationOptions>>().Value.ClientIds));
 
-            return new OpenIdConnectIdTokenValidator(
-                LoginProvider.Google,
-                configurationManager,
-                GoogleAuthenticationOptions.Issuers,
-                options.ClientIds);
-        });
+        builder.Services.AddOptions<AppleAuthenticationOptions>().BindConfiguration(AppleAuthenticationOptions.SectionName);
+        builder.Services.AddSingleton<IIdTokenValidator>(services => CreateValidator(
+            LoginProvider.Apple,
+            AppleAuthenticationOptions.MetadataAddress,
+            AppleAuthenticationOptions.Issuers,
+            services.GetRequiredService<IOptions<AppleAuthenticationOptions>>().Value.ClientIds));
     }
+
+    private static OpenIdConnectIdTokenValidator CreateValidator(
+        LoginProvider provider,
+        string metadataAddress,
+        IReadOnlyList<string> issuers,
+        IReadOnlyList<string> clientIds) =>
+        new(
+            provider,
+            new ConfigurationManager<OpenIdConnectConfiguration>(metadataAddress, new OpenIdConnectConfigurationRetriever()),
+            issuers,
+            clientIds);
 
     /// <summary>Charge les données de démonstration (voir DemoData), si ce n'est pas déjà fait.</summary>
     public static async Task SeedDemoDataAsync(this IServiceProvider services, CancellationToken cancellationToken = default)

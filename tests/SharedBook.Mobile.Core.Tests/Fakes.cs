@@ -54,8 +54,26 @@ internal sealed class FakeAuthApi(TimeProvider timeProvider) : IAuthApiClient
 
     public bool RejectRefresh { get; set; }
 
-    public Task<AuthTokensResponse> SignInForDevelopmentAsync(string displayName, CancellationToken cancellationToken) =>
-        Task.FromResult(NewTokens());
+    /// <summary>Les connexions demandées à l'API, dans l'ordre : fournisseur, jeton d'identité, nom transmis.</summary>
+    public List<(string Provider, string IdToken, string? DisplayName)> SignIns { get; } = [];
+
+    public Task<AuthTokensResponse> SignInForDevelopmentAsync(string displayName, CancellationToken cancellationToken)
+    {
+        SignIns.Add(("dev", string.Empty, displayName));
+        return Task.FromResult(NewTokens());
+    }
+
+    public Task<AuthTokensResponse> SignInWithGoogleAsync(string idToken, CancellationToken cancellationToken)
+    {
+        SignIns.Add(("google", idToken, null));
+        return Task.FromResult(NewTokens());
+    }
+
+    public Task<AuthTokensResponse> SignInWithAppleAsync(string idToken, string? displayName, CancellationToken cancellationToken)
+    {
+        SignIns.Add(("apple", idToken, displayName));
+        return Task.FromResult(NewTokens());
+    }
 
     public async Task<AuthTokensResponse> RefreshAsync(string refreshToken, CancellationToken cancellationToken)
     {
@@ -95,6 +113,24 @@ internal sealed class FakeNavigator : INavigator
     public Task ShowHomeAsync() => GoToAsync("home");
 
     public Task ShowSignInAsync() => GoToAsync("signin");
+}
+
+/// <summary>
+/// Un faux « Se connecter avec Google / Apple » : il propose les fournisseurs qu'on lui dit, et remet l'identifiant
+/// qu'on lui donne (null : la personne a fermé la fenêtre), ou échoue avec l'erreur qu'on lui donne.
+/// </summary>
+internal sealed class FakeExternalSignIn : IExternalSignIn
+{
+    public HashSet<ExternalProvider> Available { get; } = [ExternalProvider.Google, ExternalProvider.Apple];
+
+    public ExternalCredential? Credential { get; set; } = new("id-token", null);
+
+    public Exception? Failure { get; set; }
+
+    public bool IsAvailable(ExternalProvider provider) => Available.Contains(provider);
+
+    public Task<ExternalCredential?> SignInAsync(ExternalProvider provider, CancellationToken cancellationToken) =>
+        Failure is null ? Task.FromResult(Credential) : Task.FromException<ExternalCredential?>(Failure);
 }
 
 /// <summary>Une fausse boîte de dialogue : elle répond ce qu'on lui dit, et retient qu'on l'a ouverte.</summary>
