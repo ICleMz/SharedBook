@@ -29,7 +29,7 @@ Si on réussit ce moment-là, l'app a une raison d'exister. Toutes les décision
 
 1. **On ne lit pas dans l'app.** Le livre est ailleurs : papier, liseuse ou audio. L'app sert uniquement à réagir et à découvrir les réactions des autres.
 2. **Réagir en un geste.** On a un livre dans les mains : un appui sur un emoji ou quelques secondes de vocal, puis on reprend sa lecture. Tout ce qui ajoute de la friction (choisir son chapitre, choisir qui voit la réaction…) doit avoir une valeur par défaut.
-3. **La chronologie du livre est sacrée.** On ne voit jamais une réaction placée plus loin que l'endroit où on en est. C'est la règle de base du produit, pas une option.
+3. **La chronologie du livre est protégée.** On ne voit jamais ce que dit une réaction placée plus loin que l'endroit où on en est, sauf si on choisit soi-même, pour un livre, de tout voir (voir « Les modes de lecture »).
 4. **Pas besoin de lire en même temps.** Il n'y a pas de groupe qui démarre ensemble : chacun lit quand il veut, et retrouve les réactions de ses amis, qu'elles datent d'hier ou d'il y a deux ans.
 5. **Ce n'est ni un réseau social, ni une messagerie.** On capte des réactions au livre. Pour discuter, il y a WhatsApp.
 
@@ -37,9 +37,11 @@ Si on réussit ce moment-là, l'app a une raison d'exister. Toutes les décision
 
 ### Les livres
 
-- Un livre est identifié par son titre, son auteur et son ISBN, avec si possible une couverture et un résumé.
-- Ces données viennent de bases publiques (Google Books, Open Library). On ne les invente pas.
-- On cherche un livre par son titre ou son auteur, puis on l'ajoute par son ISBN (choisi dans la recherche, ou lu sur le code-barres). Le premier lecteur qui ajoute un livre le crée pour tout le monde : les suivants retrouvent le même, et donc les mêmes réactions.
+- **Un livre, c'est une œuvre, pas une édition.** *L'Étranger* en poche, en grand format ou en édition scolaire, c'est le même livre : tous ses lecteurs partagent les mêmes réactions et la même note. Les chapitres sont presque toujours identiques d'une édition à l'autre.
+- Un livre a un titre, des auteurs, si possible une couverture et un résumé, et les ISBN de ses éditions.
+- Ces données viennent de bases publiques (Google Books, Open Library). On ne les invente pas. Open Library sait déjà regrouper les éditions d'une même œuvre.
+- On cherche un livre par son titre ou son auteur, puis on choisit son édition (dans la recherche, ou en scannant le code-barres). Le premier lecteur qui ajoute une œuvre la crée pour tout le monde : les suivants retrouvent la même, quelle que soit leur édition.
+- On peut aussi ajouter un livre **déjà lu**, pour retrouver dans l'app les livres lus avant de l'utiliser, et le noter.
 - Ces bases ne donnent quasiment jamais la liste des chapitres : le découpage est un sujet à part (voir plus bas).
 
 ### Se repérer dans le livre
@@ -47,7 +49,7 @@ Si on réussit ce moment-là, l'app a une raison d'exister. Toutes les décision
 - **Le repère, c'est le chapitre.** C'est le seul repère commun au papier, à la liseuse et à l'audio, et il est quasiment identique d'une édition à l'autre. La page varie selon l'édition et le pourcentage n'existe pas sur papier.
 - **La position est un état que l'app connaît**, pas une information à donner à chaque réaction : « je suis au chapitre 12 ».
 - On avance avec un bouton **« Chapitre terminé »**. Ce bouton **débloque les réactions des autres** sur le chapitre qu'on vient de finir : mettre à jour sa progression et vivre le moment magique, c'est le même geste.
-- On peut terminer **plusieurs chapitres d'un coup** (longue session de lecture), mais **jamais reculer** : les réactions débloquées ont déjà été vues.
+- On peut terminer **plusieurs chapitres d'un coup** (longue session de lecture : « j'en suis à la fin du chapitre 15 »), mais **jamais reculer** : les réactions débloquées ont déjà été vues. Après une telle session, l'app regroupe tout ce qu'on vient de débloquer, chapitre par chapitre.
 - Un bouton **« Livre terminé »** clôt la lecture et débloque toutes les réactions du livre.
 - Une réaction se place **automatiquement** au chapitre en cours. On peut aussi la placer au **chapitre qu'on vient de terminer**, pour réagir à sa fin. Pas plus loin en arrière : une réaction écrite au chapitre 20 mais placée au chapitre 5 pourrait spoiler ceux qui n'en sont qu'au chapitre 6. Si on a oublié d'avancer, on avance d'abord.
 
@@ -75,9 +77,27 @@ Pistes pour plus tard :
 
 ### Qui voit quoi
 
-**La règle centrale :** je vois une réaction si son auteur m'y a donné accès **ET** si j'ai terminé le chapitre où elle est placée.
+**La règle centrale :** je vois ce que dit une réaction si son auteur m'y a donné accès **ET** si j'ai terminé le chapitre où elle est placée (ou si j'ai choisi de tout voir pour ce livre).
 
 Les réactions d'un chapitre ne s'affichent qu'une fois ce chapitre **terminé**, car une réaction « au chapitre 12 » peut parler de la toute fin du chapitre 12. Bonus : les grandes révélations tombant souvent en fin de chapitre, c'est pile le bon moment pour les découvrir.
+
+#### Les modes de lecture
+
+Une lecture se fait souvent par sessions : on lit du chapitre 1 au 15 d'une traite. Si une amie a laissé un vocal à la fin du chapitre 5, on ne le découvre qu'au 15, et le moment « en direct » est perdu. Mieux vaut savoir, avant de lire, **où** les amis ont réagi, sans savoir **ce qu'ils ont dit**, pour s'arrêter au bon endroit.
+
+Chaque lecteur choisit, livre par livre, ce qu'il voit à l'avance :
+
+| Mode | Ce qu'on voit des chapitres pas encore terminés | Pour quoi |
+|---|---|---|
+| **Surprise** | Rien | Le polar qu'on veut lire à l'aveugle |
+| **Repères** | Où sont les réactions : le chapitre, l'ami, et s'il s'agit d'un vocal. Le contenu reste verrouillé jusqu'à la fin du chapitre | Le mode par défaut |
+| **Tout voir** | Le contenu aussi | Une relecture, ou un lecteur que le spoil ne gêne pas |
+
+- En mode Repères, la page du livre annonce le **prochain arrêt** : « Fin du chapitre 5 : Manon y a laissé un vocal. »
+- **Un repère ne dit jamais l'émotion** : « Chloé · Choc · chapitre 12 » serait déjà un spoil. Seuls l'ami, le chapitre et le fait que ce soit un vocal sont montrés.
+- Le mode se règle **pour chaque livre**, avec une valeur par défaut dans le profil.
+- **Passer en « Tout voir » demande une confirmation** : ce qu'on a lu, on ne peut pas l'oublier.
+- Ce que le mode cache n'est pas seulement masqué à l'écran : il n'est **jamais envoyé** au téléphone.
 
 Niveaux de visibilité d'une réaction, du plus restreint au plus large :
 
@@ -100,18 +120,27 @@ Niveaux de visibilité d'une réaction, du plus restreint au plus large :
 - **Le code envoie une demande, que l'autre accepte ou refuse.** Un code qui circulerait plus loin que prévu ne fait donc entrer personne sans votre accord. Si l'autre vous avait déjà envoyé une demande, envoyer la vôtre l'accepte directement.
 - Refuser une demande, annuler la sienne ou retirer un ami : dans tous les cas, le lien disparaît, et les réactions de chacun redeviennent invisibles pour l'autre.
 
+### Les notes
+
+- On note un livre **une fois terminé**, de **1 à 5 étoiles**. On peut changer sa note ensuite.
+- Un livre ajouté comme **déjà lu** se note tout de suite.
+- **La moyenne est publique et anonyme** : « 4,2 ★ · 37 notes », à une décimale, sur la fiche du livre et dans la recherche.
+- Elle ne s'affiche qu'**à partir de 3 notes** : avec une seule, la « moyenne » n'apprendrait rien, et révélerait la note d'une personne facile à deviner.
+- **Ma note n'est visible que de mes amis**, comme mes réactions.
+
 ### Les moments forts
 
 - **Le déblocage** : terminer un chapitre et découvrir les réactions des amis.
+- **Le prochain arrêt** : avant une session de lecture, savoir où s'arrêter pour écouter le vocal d'une amie au bon moment.
 - **« Ton amie vient de commencer ce livre »** : « Manon vient de commencer *Le Comte de Monte-Cristo*. Elle va découvrir tes 52 réactions. » Ça donne envie de faire lire ses livres préférés à ses amis, et c'est un moyen naturel de faire venir de nouveaux utilisateurs.
 
 ## Les concepts principaux
 
 | Concept | Ce qu'il porte |
 |---|---|
-| **Utilisateur** | Son compte, ses amitiés, sa visibilité par défaut |
-| **Livre** | Titre, auteur, ISBN, couverture, résumé (le découpage viendra plus tard) |
-| **Lecture** | Un utilisateur sur un livre : sa position (dernier chapitre terminé) |
+| **Utilisateur** | Son compte, ses amitiés, sa visibilité et son mode de lecture par défaut |
+| **Livre** | Une œuvre : titre, auteurs, couverture, résumé, les ISBN de ses éditions, la note moyenne (le découpage viendra plus tard) |
+| **Lecture** | Un utilisateur sur un livre : sa position (dernier chapitre terminé), son mode de lecture, sa note une fois le livre terminé |
 | **Réaction** | Auteur, livre, chapitre, type (emoji, texte, vocal), contenu, visibilité, éventuelle réaction d'origine |
 | **Amitié** | Lien entre deux utilisateurs |
 
@@ -120,12 +149,15 @@ Niveaux de visibilité d'une réaction, du plus restreint au plus large :
 ### V1 : le cœur
 
 - Compte avec connexion Google
-- Recherche et ajout d'un livre depuis une base publique
-- Démarrer une lecture, avancer chapitre par chapitre
+- Recherche et ajout d'un livre depuis une base publique, les éditions d'une même œuvre regroupées
+- Démarrer une lecture, avancer d'un ou de plusieurs chapitres
+- Ajouter un livre déjà lu
 - Réactions emoji, texte et vocal, placées automatiquement au chapitre en cours
 - Visibilité « Moi seul » et « Mes amis », avec une valeur par défaut
 - Ajouter des amis
 - Déblocage des réactions des amis à la fin de chaque chapitre
+- Modes de lecture Surprise, Repères et Tout voir
+- Notes de 1 à 5 étoiles et moyenne
 - Application iPhone
 
 ### V2
@@ -151,7 +183,8 @@ Niveaux de visibilité d'une réaction, du plus restreint au plus large :
 - **Abonnements** : utiles un jour, notamment avec les réactions publiques ? On verra plus tard.
 - **Relire un livre** : nouvelle lecture qui repart du chapitre 1, ou reprise de l'ancienne ?
 - **Anti-spoil hors de la règle de base** : contenu des notifications, aperçus, courbe des émotions.
-- **Plusieurs éditions d'un même livre** : un livre est aujourd'hui une édition (un ISBN). Deux amies qui lisent « L'Étranger » en poche et en grand format ont deux livres différents, et ne voient donc pas leurs réactions respectives. Faut-il regrouper les éditions d'une même œuvre ? Les chapitres sont presque toujours identiques d'une édition à l'autre ; Open Library connaît d'ailleurs ce regroupement (« works »).
+- **Le nombre de repères** : en mode Repères, une rafale de réactions au chapitre 12 laisse deviner un rebondissement. Faut-il regrouper les repères d'un chapitre (« 3 réactions ») ou n'annoncer que le prochain arrêt ?
+- **Les éditions dont les chapitres diffèrent** (traductions découpées autrement, éditions abrégées) : rares, mais leurs lecteurs verraient des réactions décalées. À surveiller une fois l'app utilisée.
 
 ## L'existant
 
