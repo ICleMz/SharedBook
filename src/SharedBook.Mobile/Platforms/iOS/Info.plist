@@ -43,6 +43,18 @@
 			</array>
 		</dict>
 	</dict>
+	<!-- La connexion Google rappelle l'app à cette adresse : l'identifiant du client iOS, à l'envers. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>Google</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.381526621177-pacb6kvujal7hdukodrc3avui5tt6l21</string>
+			</array>
+		</dict>
+	</array>
 	<key>XSAppIconAssets</key>
 	<string>Assets.xcassets/appicon.appiconset</string>
 </dict>

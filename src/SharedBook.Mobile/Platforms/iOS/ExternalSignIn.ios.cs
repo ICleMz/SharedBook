@@ -27,6 +27,11 @@ public sealed partial class ExternalSignIn
         {
             return null; // la personne a fermé la feuille
         }
+        catch (Exception exception)
+        {
+            // Par exemple une app installée avec un compte Apple gratuit, qui n'a pas le droit à « Se connecter avec Apple ».
+            throw new ExternalSignInException("La connexion avec Apple n'est pas disponible pour le moment.", exception);
+        }
 
         if (string.IsNullOrEmpty(result.IdToken))
         {
@@ -52,6 +57,10 @@ public sealed partial class ExternalSignIn
         catch (TaskCanceledException)
         {
             return null; // la personne a fermé la page de Google
+        }
+        catch (Exception exception)
+        {
+            throw new ExternalSignInException("La connexion avec Google a échoué. Réessaie dans un instant.", exception);
         }
 
         // « state » revient tel quel : sinon, la réponse ne répond pas à notre demande.

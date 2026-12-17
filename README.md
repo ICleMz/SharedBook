@@ -94,19 +94,15 @@ L'app se connecte avec Google (Android et iPhone) ou Apple (iPhone), puis utilis
 
 Dans la [console Google Cloud](https://console.cloud.google.com/), avec le projet de SharedBook :
 
-1. **Google Auth Platform › Branding** : le nom de l'app (SharedBook) et une adresse de contact. Tant que l'app est « en test », seuls les comptes ajoutés dans **Audience › Utilisateurs test** peuvent se connecter.
+1. **Google Auth Platform › Branding** : le nom de l'app (SharedBook) et une adresse de contact. L'app reste « en test » : Google y réserve aux **utilisateurs test** (Audience) les autorisations sensibles. SharedBook ne demande que l'identité et le nom (`openid profile`) : à l'essai, un compte Google absent de la liste a pu se connecter.
 2. **Clients › Créer un client**, trois fois :
    - **Application Web** : c'est pour lui que Google émet les jetons sur Android. Aucune adresse de redirection à remplir.
    - **Android** : le nom du package `com.sharedbook.app` et l'empreinte SHA-1 du certificat qui signe l'app. En développement, celui de débogage, à lire avec la commande ci-dessous. Ce client n'apparaît pas dans le code : Google s'en sert pour reconnaître l'app.
    - **iOS** : l'identifiant de l'app `com.sharedbook.app`.
-3. Copier les identifiants des clients **Web** et **iOS** dans l'app (`src/SharedBook.Mobile/Services/SignInSettings.cs`), et les déclarer à l'API, qui n'accepte que les jetons émis pour eux :
+3. Les identifiants des clients **Web** et **iOS** vont dans l'app (`src/SharedBook.Mobile/Services/SignInSettings.cs`) et dans l'API (`Authentication:Google:ClientIds`, dans `appsettings.json`), qui n'accepte que les jetons émis pour eux. Ce ne sont pas des secrets : ils sont dans le dépôt. Le code secret du client Web, lui, ne sert pas : l'app n'échange jamais de code avec ce client.
+4. Pour l'iPhone, le schéma de retour est déclaré dans `Platforms/iOS/Info.plist` : l'identifiant du client iOS à l'envers (`com.googleusercontent.apps.<…>`), dans `CFBundleURLTypes`.
 
-```bash
-dotnet user-secrets set "Authentication:Google:ClientIds:0" "<client Web>.apps.googleusercontent.com" --project src/SharedBook.Api
-dotnet user-secrets set "Authentication:Google:ClientIds:1" "<client iOS>.apps.googleusercontent.com" --project src/SharedBook.Api
-```
-
-4. Pour l'iPhone, déclarer aussi le schéma de retour dans `Platforms/iOS/Info.plist` : l'identifiant du client iOS à l'envers (`com.googleusercontent.apps.<…>`), dans `CFBundleURLTypes`.
+C'est fait pour le projet Google Cloud de SharedBook : il n'y a rien à refaire, sauf pour utiliser son propre projet.
 
 L'empreinte SHA-1 du certificat de débogage (le mot de passe `android` est celui, connu de tous, des certificats de débogage) :
 

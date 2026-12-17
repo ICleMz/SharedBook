@@ -11,8 +11,11 @@ internal static class SignInSettings
     /// Le client de type « Application Web ». Sur Android, c'est pour lui que Google émet le jeton d'identité
     /// (le « serverClientId ») : l'API doit donc l'accepter (Authentication:Google:ClientIds).
     /// </summary>
-    public const string GoogleWebClientId = "";
+    public const string GoogleWebClientId = "381526621177-7c64un2n6oi8tqqo3oa0hhmoon4sbdb3.apps.googleusercontent.com";
 
-    /// <summary>Le client de type « iOS », pour la connexion Google sur iPhone. L'API doit l'accepter aussi.</summary>
-    public const string GoogleIosClientId = "";
+    /// <summary>
+    /// Le client de type « iOS », pour la connexion Google sur iPhone. L'API doit l'accepter aussi, et son schéma de
+    /// retour (l'identifiant à l'envers) est déclaré dans Platforms/iOS/Info.plist.
+    /// </summary>
+    public const string GoogleIosClientId = "381526621177-pacb6kvujal7hdukodrc3avui5tt6l21.apps.googleusercontent.com";
 }

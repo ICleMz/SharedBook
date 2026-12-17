@@ -2,7 +2,6 @@ using Android.OS;
 using Android.Runtime;
 using AndroidX.Credentials;
 using AndroidX.Credentials.Exceptions;
-using Java.Util.Concurrent;
 using SharedBook.Mobile.Core.Session;
 using Xamarin.GoogleAndroid.Libraries.Identity.GoogleId;
 
@@ -24,6 +23,19 @@ public sealed partial class ExternalSignIn
 
     private partial async Task<ExternalCredential?> SignInWithGoogleAsync(CancellationToken cancellationToken)
     {
+        try
+        {
+            return await AskGoogleAsync(cancellationToken);
+        }
+        catch (Exception exception) when (exception is not ExternalSignInException)
+        {
+            // Une erreur que l'on n'attendait pas : un message plutôt qu'une app qui se ferme.
+            throw new ExternalSignInException("La connexion avec Google a échoué. Réessaie dans un instant.", exception);
+        }
+    }
+
+    private static async Task<ExternalCredential?> AskGoogleAsync(CancellationToken cancellationToken)
+    {
         var activity = Platform.CurrentActivity
             ?? throw new ExternalSignInException("L'app n'est pas au premier plan : réessaie.");
 
@@ -34,8 +46,10 @@ public sealed partial class ExternalSignIn
         var callback = new CredentialCallback();
         using var signal = new CancellationSignal();
         using var registration = cancellationToken.Register(signal.Cancel);
-        using var executor = Executors.NewSingleThreadExecutor()!;
 
+        // La réponse arrive sur le fil principal : le rappel ne fait que terminer la tâche, c'est immédiat.
+        var executor = AndroidX.Core.Content.ContextCompat.GetMainExecutor(activity)
+            ?? throw new ExternalSignInException("L'app n'est pas prête : réessaie.");
         ICredentialManager.Create(activity).GetCredentialAsync(activity, request, signal, executor, callback);
         var response = await callback.Result;
         if (response is null)
