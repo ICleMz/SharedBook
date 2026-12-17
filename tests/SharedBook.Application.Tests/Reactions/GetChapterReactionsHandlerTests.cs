@@ -102,6 +102,32 @@ public sealed class GetChapterReactionsHandlerTests
         Assert.Equal(expected, result.Select(reaction => reaction.Id));
     }
 
+    [Fact]
+    public async Task Handle_Range_ShowsEveryUnlockedChapter_ChapterByChapter()
+    {
+        // Léa a lu du chapitre 1 au 5 d'une traite. Manon a réagi aux chapitres 2, 5 et 6.
+        LeaHasFinished(chapter: 5);
+        var atFive = Post(_manon, chapter: 5, postedAt: Now);
+        var atTwo = Post(_manon, chapter: 2, postedAt: Now.AddHours(1));
+        Post(_manon, chapter: 6);
+
+        var result = await _handler.HandleAsync(new GetChapterReactionsQuery(_lea.Id, _bookId, 1, 6), Cancellation);
+
+        // Le chapitre 6 n'est pas terminé : il reste caché. Les autres viennent dans l'ordre du livre.
+        ReactionId[] expected = [atTwo.Id, atFive.Id];
+        Assert.Equal(expected, result.Select(reaction => reaction.Id));
+        Assert.Equal([2, 5], result.Select(reaction => reaction.Chapter));
+    }
+
+    [Fact]
+    public async Task Handle_EmptyRange_ShowsNothing()
+    {
+        LeaHasFinished(chapter: 5);
+        Post(_manon, chapter: 3);
+
+        Assert.Empty(await _handler.HandleAsync(new GetChapterReactionsQuery(_lea.Id, _bookId, 4, 2), Cancellation));
+    }
+
     private void LeaHasFinished(int chapter) => _readings.Add(ReadingAt(_lea.Id, _bookId, chapter));
 
     /// <summary>Publie une réaction de cet auteur, qui est en train de lire ce chapitre.</summary>

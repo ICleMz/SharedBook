@@ -97,14 +97,83 @@ internal sealed class FakeNavigator : INavigator
     public Task ShowSignInAsync() => GoToAsync("signin");
 }
 
-/// <summary>Un faux client d'API : on lui donne la lecture à renvoyer, il garde les réactions publiées.</summary>
+/// <summary>Une fausse boîte de dialogue : elle répond ce qu'on lui dit, et retient qu'on l'a ouverte.</summary>
+internal sealed class FakeDialogService : IDialogService
+{
+    public bool Answer { get; set; } = true;
+
+    public int ConfirmCount { get; private set; }
+
+    public Task<bool> ConfirmAsync(string title, string message, string accept, string cancel)
+    {
+        ConfirmCount++;
+        return Task.FromResult(Answer);
+    }
+}
+
+/// <summary>
+/// Un faux client d'API : on lui donne la lecture, le livre et les réactions à renvoyer ;
+/// il retient ce que l'app lui a demandé de changer.
+/// </summary>
 internal sealed class FakeApiClient : IApiClient
 {
-    public ReadingResponse Reading { get; set; } = new(Guid.NewGuid(), 7, 8, TestData.Now, null);
+    public ReadingResponse Reading { get; set; } = new(Guid.NewGuid(), 7, 8, TestData.Now, null, ReadingMode.Landmarks);
+
+    public BookResponse Book { get; set; } = new(Guid.NewGuid(), "Les Misérables", ["Victor Hugo"], null, null, null);
+
+    /// <summary>Ce que l'API renverrait pour « ce qui t'attend » : c'est elle qui filtre selon le mode.</summary>
+    public List<UpcomingReactionResponse> Upcoming { get; } = [];
+
+    public List<ReactionResponse> Reactions { get; } = [];
 
     public List<(int Chapter, PostReactionRequest Request)> PostedReactions { get; } = [];
 
+    public List<int> FinishedChapters { get; } = [];
+
+    public List<ReadingMode> ModeChanges { get; } = [];
+
+    public int UpcomingRequests { get; private set; }
+
+    public (int From, int To)? LastRange { get; private set; }
+
     public Task<ReadingResponse> GetReadingAsync(Guid bookId, CancellationToken cancellationToken) => Task.FromResult(Reading);
+
+    public Task<BookResponse> GetBookAsync(Guid bookId, CancellationToken cancellationToken) => Task.FromResult(Book);
+
+    public Task<IReadOnlyList<UpcomingReactionResponse>> GetUpcomingReactionsAsync(Guid bookId, CancellationToken cancellationToken)
+    {
+        UpcomingRequests++;
+        return Task.FromResult<IReadOnlyList<UpcomingReactionResponse>>(Upcoming);
+    }
+
+    public Task<IReadOnlyList<ReactionResponse>> GetChapterReactionsAsync(Guid bookId, int chapter, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<ReactionResponse>>([.. Reactions.Where(reaction => reaction.Chapter == chapter)]);
+
+    public Task<IReadOnlyList<ReactionResponse>> GetReactionsAsync(Guid bookId, int fromChapter, int toChapter, CancellationToken cancellationToken)
+    {
+        LastRange = (fromChapter, toChapter);
+        return Task.FromResult<IReadOnlyList<ReactionResponse>>(
+            [.. Reactions.Where(reaction => reaction.Chapter >= fromChapter && reaction.Chapter <= toChapter)]);
+    }
+
+    public Task ChangeReadingModeAsync(Guid bookId, ReadingMode mode, CancellationToken cancellationToken)
+    {
+        ModeChanges.Add(mode);
+        Reading = Reading with { Mode = mode };
+        return Task.CompletedTask;
+    }
+
+    public Task ChangeDefaultReadingModeAsync(ReadingMode mode, CancellationToken cancellationToken)
+    {
+        ModeChanges.Add(mode);
+        return Task.CompletedTask;
+    }
+
+    public Task FinishChapterAsync(Guid bookId, int chapter, CancellationToken cancellationToken)
+    {
+        FinishedChapters.Add(chapter);
+        return Task.CompletedTask;
+    }
 
     public Task PostReactionAsync(Guid bookId, int chapter, PostReactionRequest request, CancellationToken cancellationToken)
     {
@@ -112,20 +181,15 @@ internal sealed class FakeApiClient : IApiClient
         return Task.CompletedTask;
     }
 
-    public Task<CurrentUserResponse> GetMeAsync(CancellationToken cancellationToken) => throw new NotImplementedException();
+    public CurrentUserResponse Me { get; set; } = new(Guid.NewGuid(), "Léa", "K7QM-4XPA", ReadingMode.Landmarks);
+
+    public Task<CurrentUserResponse> GetMeAsync(CancellationToken cancellationToken) => Task.FromResult(Me);
 
     public Task<IReadOnlyList<MyReadingResponse>> GetMyReadingsAsync(CancellationToken cancellationToken) => throw new NotImplementedException();
 
-    public Task<BookResponse> GetBookAsync(Guid bookId, CancellationToken cancellationToken) => throw new NotImplementedException();
-
     public Task StartReadingAsync(Guid bookId, CancellationToken cancellationToken) => throw new NotImplementedException();
 
-    public Task FinishChapterAsync(Guid bookId, int chapter, CancellationToken cancellationToken) => throw new NotImplementedException();
-
     public Task FinishBookAsync(Guid bookId, CancellationToken cancellationToken) => throw new NotImplementedException();
-
-    public Task<IReadOnlyList<ReactionResponse>> GetChapterReactionsAsync(Guid bookId, int chapter, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
 
     public Task<IReadOnlyList<CatalogBookResponse>> SearchBooksAsync(string text, CancellationToken cancellationToken) =>
         throw new NotImplementedException();

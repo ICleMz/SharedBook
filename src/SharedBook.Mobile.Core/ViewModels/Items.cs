@@ -35,8 +35,11 @@ public sealed record ReadingCard(
     };
 }
 
-/// <summary>Une réaction telle que la montrent les écrans du livre et du moment magique.</summary>
-public sealed record ReactionCard(Guid Id, string AuthorName, Emotion? Emotion, string? Text, string When)
+/// <summary>
+/// Une réaction telle que la montrent les écrans du livre et du moment magique.
+/// <see cref="ChapterLabel"/> n'est rempli que là où plusieurs chapitres se côtoient (« Chapitre 5 »).
+/// </summary>
+public sealed record ReactionCard(Guid Id, string AuthorName, Emotion? Emotion, string? Text, string When, string? ChapterLabel = null)
 {
     public string Initial => AuthorName.Length > 0 ? AuthorName[..1].ToUpperInvariant() : "?";
 
@@ -44,13 +47,26 @@ public sealed record ReactionCard(Guid Id, string AuthorName, Emotion? Emotion, 
 
     public bool HasText => Text is not null;
 
-    public static ReactionCard From(ReactionResponse reaction, DateTimeOffset now) =>
+    public bool HasChapterLabel => ChapterLabel is not null;
+
+    public static ReactionCard From(ReactionResponse reaction, DateTimeOffset now, bool showChapter = false) =>
         new(
             reaction.Id,
             reaction.AuthorName,
             (reaction.Content as EmotionReactionContent)?.Emotion,
             (reaction.Content as TextReactionContent)?.Text,
-            DescribeWhen(reaction.CreatedAt, now));
+            DescribeWhen(reaction.CreatedAt, now),
+            showChapter ? $"Chapitre {reaction.Chapter}" : null);
+
+    /// <summary>Une réaction à venir, en mode Tout voir : son contenu est connu, on la montre avec son chapitre.</summary>
+    public static ReactionCard From(UpcomingReactionResponse reaction, DateTimeOffset now) =>
+        new(
+            reaction.Id,
+            reaction.AuthorName,
+            (reaction.Content as EmotionReactionContent)?.Emotion,
+            (reaction.Content as TextReactionContent)?.Text,
+            DescribeWhen(reaction.CreatedAt ?? now, now),
+            $"Chapitre {reaction.Chapter}");
 
     /// <summary>
     /// Quand l'ami a réagi, en mots : « il y a 3 jours », « en mars ».

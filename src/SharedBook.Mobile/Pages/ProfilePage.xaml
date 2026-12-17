@@ -20,6 +20,29 @@
             </VerticalStackLayout>
         </Border>
 
+        <!-- Le mode de lecture des prochains livres. Chaque livre garde ensuite le sien, réglable sur sa page. -->
+        <VerticalStackLayout Spacing="10">
+            <Label Text="Pour mes prochains livres" Style="{StaticResource SectionHeader}" />
+            <FlexLayout BindableLayout.ItemsSource="{Binding ModeOptions}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ReadingModeOption">
+                        <Button Text="{Binding Label}" Style="{StaticResource ChoiceButton}" FontSize="14" Padding="4,0"
+                                FlexLayout.Grow="1" FlexLayout.Basis="0" Margin="3"
+                                Command="{Binding SelectDefaultModeCommand, Source={RelativeSource AncestorType={x:Type vm:ProfileViewModel}}, x:DataType=vm:ProfileViewModel}"
+                                CommandParameter="{Binding .}">
+                            <Button.Triggers>
+                                <DataTrigger TargetType="Button" Binding="{Binding IsSelected}" Value="True">
+                                    <Setter Property="BackgroundColor" Value="{StaticResource CoralTint}" />
+                                    <Setter Property="BorderColor" Value="{StaticResource Coral}" />
+                                </DataTrigger>
+                            </Button.Triggers>
+                        </Button>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </FlexLayout>
+            <Label Text="{Binding ModeDescription}" Style="{StaticResource MutedLabel}" FontSize="14" />
+        </VerticalStackLayout>
+
         <Label Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={StaticResource IsNotNull}}" Style="{StaticResource ErrorText}" />
 
         <Button Text="Se déconnecter" Style="{StaticResource SecondaryButton}" Command="{Binding SignOutCommand}" />

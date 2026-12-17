@@ -1,6 +1,8 @@
 using ContractEmotion = SharedBook.Contracts.Reactions.Emotion;
+using ContractReadingMode = SharedBook.Contracts.Readings.ReadingMode;
 using ContractVisibility = SharedBook.Contracts.Reactions.ReactionVisibility;
 using DomainEmotion = SharedBook.Domain.Reactions.Emotion;
+using DomainReadingMode = SharedBook.Domain.Readings.ReadingMode;
 using DomainVisibility = SharedBook.Domain.Reactions.ReactionVisibility;
 
 namespace SharedBook.ArchitectureTests;
@@ -18,4 +20,8 @@ public sealed class ContractConsistencyTests
     [Fact]
     public void Visibilities_MatchTheDomain() =>
         Assert.Equal(Enum.GetNames<DomainVisibility>(), Enum.GetNames<ContractVisibility>());
+
+    [Fact]
+    public void ReadingModes_MatchTheDomain() =>
+        Assert.Equal(Enum.GetNames<DomainReadingMode>(), Enum.GetNames<ContractReadingMode>());
 }

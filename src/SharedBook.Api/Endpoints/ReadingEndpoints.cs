@@ -1,7 +1,10 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using SharedBook.Api.Authentication;
+using SharedBook.Api.Mapping;
+using SharedBook.Application.Reactions;
 using SharedBook.Application.Readings;
+using SharedBook.Contracts.Reactions;
 using SharedBook.Contracts.Readings;
 using SharedBook.Domain.Books;
 
@@ -18,6 +21,8 @@ internal static class ReadingEndpoints
         reading.MapGet("", GetAsync);
         reading.MapPost("/finished-chapters", FinishChapterAsync);
         reading.MapPost("/finish", FinishBookAsync);
+        reading.MapPut("/mode", ChangeModeAsync);
+        reading.MapGet("/upcoming-reactions", ListUpcomingReactionsAsync);
 
         app.MapGet("/readings", ListMineAsync).WithTags("Lectures");
 
@@ -69,7 +74,39 @@ internal static class ReadingEndpoints
             progress.LastFinishedChapter,
             progress.CurrentChapter,
             progress.StartedAt,
-            progress.FinishedAt));
+            progress.FinishedAt,
+            progress.Mode.ToContract()));
+    }
+
+    private static async Task<NoContent> ChangeModeAsync(
+        Guid bookId,
+        ChangeReadingModeRequest request,
+        ClaimsPrincipal user,
+        ChangeReadingModeHandler handler,
+        CancellationToken cancellationToken)
+    {
+        await handler.HandleAsync(
+            new ChangeReadingModeCommand(user.GetUserId(), new BookId(bookId), request.Mode.ToDomain()),
+            cancellationToken);
+        return TypedResults.NoContent();
+    }
+
+    /// <summary>
+    /// Les réactions de mes amis placées plus loin que moi, selon mon mode de lecture :
+    /// rien en mode Surprise, des repères sans contenu en mode Repères, tout en mode Tout voir.
+    /// Ce que le mode cache n'est jamais envoyé : le filtre est fait ici, pas dans l'app.
+    /// </summary>
+    private static async Task<Ok<List<UpcomingReactionResponse>>> ListUpcomingReactionsAsync(
+        Guid bookId,
+        ClaimsPrincipal user,
+        GetUpcomingReactionsHandler handler,
+        CancellationToken cancellationToken)
+    {
+        var reactions = await handler.HandleAsync(
+            new GetUpcomingReactionsQuery(user.GetUserId(), new BookId(bookId)),
+            cancellationToken);
+
+        return TypedResults.Ok(reactions.Select(reaction => reaction.ToResponse()).ToList());
     }
 
     private static async Task<NoContent> FinishChapterAsync(

@@ -21,7 +21,7 @@ public sealed class ReactViewModelTests
     [Fact]
     public async Task Load_OffersTheLastFinishedAndTheCurrentChapter()
     {
-        _api.Reading = new ReadingResponse(Guid.NewGuid(), LastFinishedChapter: 7, CurrentChapter: 8, Now, FinishedAt: null);
+        _api.Reading = new ReadingResponse(Guid.NewGuid(), LastFinishedChapter: 7, CurrentChapter: 8, Now, FinishedAt: null, ReadingMode.Landmarks);
 
         await _viewModel.LoadAsync();
 

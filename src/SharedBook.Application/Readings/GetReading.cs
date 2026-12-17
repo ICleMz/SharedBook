@@ -1,4 +1,5 @@
 using SharedBook.Domain.Books;
+using SharedBook.Domain.Readings;
 using SharedBook.Domain.Users;
 
 namespace SharedBook.Application.Readings;
@@ -12,7 +13,8 @@ public sealed record ReadingProgress(
     int LastFinishedChapter,
     int CurrentChapter,
     DateTimeOffset StartedAt,
-    DateTimeOffset? FinishedAt);
+    DateTimeOffset? FinishedAt,
+    ReadingMode Mode);
 
 public sealed class GetReadingHandler(IReadingRepository readings)
 {
@@ -25,6 +27,7 @@ public sealed class GetReadingHandler(IReadingRepository readings)
             reading.LastFinishedChapter,
             reading.CurrentChapter,
             reading.StartedAt,
-            reading.FinishedAt);
+            reading.FinishedAt,
+            reading.Mode);
     }
 }

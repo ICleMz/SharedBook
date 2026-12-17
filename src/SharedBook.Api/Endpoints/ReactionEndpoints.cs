@@ -18,6 +18,8 @@ internal static class ReactionEndpoints
         reactions.MapPost("", PostAsync);
         reactions.MapGet("", ListAsync);
 
+        app.MapGet("/books/{bookId:guid}/reactions", ListRangeAsync).WithTags("Réactions");
+
         return app;
     }
 
@@ -52,6 +54,25 @@ internal static class ReactionEndpoints
     {
         var reactions = await handler.HandleAsync(
             new GetChapterReactionsQuery(user.GetUserId(), new BookId(bookId), chapter),
+            cancellationToken);
+
+        return TypedResults.Ok(reactions.Select(reaction => reaction.ToResponse()).ToList());
+    }
+
+    /// <summary>
+    /// Les réactions visibles de plusieurs chapitres à la suite (<c>?fromChapter=2&amp;toChapter=15</c>),
+    /// par chapitre puis de la plus ancienne à la plus récente : tout ce qu'une longue session de lecture a débloqué.
+    /// </summary>
+    private static async Task<Ok<List<ReactionResponse>>> ListRangeAsync(
+        Guid bookId,
+        int fromChapter,
+        int toChapter,
+        ClaimsPrincipal user,
+        GetChapterReactionsHandler handler,
+        CancellationToken cancellationToken)
+    {
+        var reactions = await handler.HandleAsync(
+            new GetChapterReactionsQuery(user.GetUserId(), new BookId(bookId), fromChapter, toChapter),
             cancellationToken);
 
         return TypedResults.Ok(reactions.Select(reaction => reaction.ToResponse()).ToList());

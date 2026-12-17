@@ -38,10 +38,20 @@ public static class Routes
 
     public const string BookIdParameter = "bookId";
     public const string ChapterParameter = "chapter";
+
+    /// <summary>Le premier chapitre d'une session de lecture : la révélation montre tout, de lui jusqu'au chapitre terminé.</summary>
+    public const string FromChapterParameter = "fromChapter";
 }
 
 /// <summary>Le partage d'un texte (le code ami, par exemple) par les applications du téléphone.</summary>
 public interface IShareService
 {
     Task ShareTextAsync(string title, string text);
+}
+
+/// <summary>Les boîtes de dialogue du téléphone.</summary>
+public interface IDialogService
+{
+    /// <summary>Demande une confirmation ; vrai si l'utilisateur accepte.</summary>
+    Task<bool> ConfirmAsync(string title, string message, string accept, string cancel);
 }

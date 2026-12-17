@@ -102,14 +102,16 @@ internal sealed class InMemoryReactionRepository : IReactionRepository
 
     public void Add(Reaction reaction) => Items.Add(reaction);
 
-    public Task<IReadOnlyList<Reaction>> ListByChapterAsync(
+    public Task<IReadOnlyList<Reaction>> ListByChaptersAsync(
         BookId bookId,
-        int chapter,
+        int fromChapter,
+        int toChapter,
         IReadOnlyCollection<UserId> authorIds,
         CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<Reaction>>(Items
             .Where(reaction => reaction.BookId == bookId
-                && reaction.Chapter == chapter
+                && reaction.Chapter >= fromChapter
+                && reaction.Chapter <= toChapter
                 && authorIds.Contains(reaction.AuthorId))
             .ToList());
 }

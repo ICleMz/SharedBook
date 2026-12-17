@@ -1,18 +1,30 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SharedBook.Contracts.Readings;
 using SharedBook.Mobile.Core.Api;
 using SharedBook.Mobile.Core.Navigation;
 
 namespace SharedBook.Mobile.Core.ViewModels;
 
-/// <summary>L'écran d'un livre : où j'en suis, « J'ai fini le chapitre », et les réactions du dernier chapitre terminé.</summary>
-public sealed partial class BookViewModel(IApiClient api, INavigator navigator, TimeProvider timeProvider)
+/// <summary>
+/// L'écran d'un livre : où j'en suis, « J'ai fini le chapitre » (un ou plusieurs d'un coup), ce qui m'attend plus loin
+/// selon mon mode de lecture, et les réactions du dernier chapitre terminé.
+/// </summary>
+public sealed partial class BookViewModel(IApiClient api, INavigator navigator, IDialogService dialogs, TimeProvider timeProvider)
     : ViewModelBase, IReceivesParameters
 {
     private Guid _bookId;
 
     public ObservableCollection<ReactionCard> LastChapterReactions { get; } = [];
+
+    /// <summary>En mode Tout voir : les réactions des chapitres pas encore lus, avec leur contenu.</summary>
+    public ObservableCollection<ReactionCard> UpcomingReactions { get; } = [];
+
+    /// <summary>En mode Repères : les chapitres où des amis ont réagi, après le prochain arrêt.</summary>
+    public ObservableCollection<LandmarkItem> LaterLandmarks { get; } = [];
+
+    public IReadOnlyList<ReadingModeOption> ModeOptions { get; } = ReadingModes.CreateOptions(ReadingMode.Landmarks);
 
     [ObservableProperty]
     public partial string Title { get; set; } = string.Empty;
@@ -27,7 +39,15 @@ public sealed partial class BookViewModel(IApiClient api, INavigator navigator, 
     public partial string CoverColor { get; set; } = "#2D4A7A";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FinishChapterText), nameof(CanDecreaseTarget))]
+    [NotifyCanExecuteChangedFor(nameof(DecreaseTargetCommand))]
     public partial int CurrentChapter { get; set; }
+
+    /// <summary>Le chapitre que le lecteur dit avoir terminé : le chapitre en cours, ou plus loin après une longue session.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FinishChapterText), nameof(CanDecreaseTarget))]
+    [NotifyCanExecuteChangedFor(nameof(DecreaseTargetCommand))]
+    public partial int TargetChapter { get; set; }
 
     [ObservableProperty]
     public partial bool IsFinished { get; set; }
@@ -36,10 +56,27 @@ public sealed partial class BookViewModel(IApiClient api, INavigator navigator, 
     public partial string StatusText { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial string FinishChapterText { get; set; } = string.Empty;
+    public partial string? LastChapterTitle { get; set; }
 
     [ObservableProperty]
-    public partial string? LastChapterTitle { get; set; }
+    public partial ReadingMode Mode { get; set; } = ReadingMode.Landmarks;
+
+    [ObservableProperty]
+    public partial string ModeDescription { get; set; } = ReadingModes.DescriptionFor(ReadingMode.Landmarks);
+
+    /// <summary>« Fin du chapitre 5 : Manon y a laissé un vocal. » En mode Repères seulement.</summary>
+    [ObservableProperty]
+    public partial string? NextStop { get; set; }
+
+    /// <summary>Ce qu'on dit quand rien n'attend le lecteur plus loin (ou qu'il a choisi la surprise).</summary>
+    [ObservableProperty]
+    public partial string? AheadMessage { get; set; }
+
+    public string FinishChapterText => TargetChapter > CurrentChapter
+        ? $"J'ai fini les chapitres {CurrentChapter} à {TargetChapter}"
+        : $"J'ai fini le chapitre {CurrentChapter}";
+
+    public bool CanDecreaseTarget => TargetChapter > CurrentChapter;
 
     public void Receive(IDictionary<string, object> parameters)
     {
@@ -59,42 +96,67 @@ public sealed partial class BookViewModel(IApiClient api, INavigator navigator, 
         Summary = book.Summary;
         CoverColor = Covers.ColorFor(book.Title);
         CurrentChapter = reading.CurrentChapter;
+        TargetChapter = reading.CurrentChapter;
         IsFinished = reading.FinishedAt is not null;
         StatusText = IsFinished ? "Tu as terminé ce livre" : $"Tu lis le chapitre {reading.CurrentChapter}";
-        FinishChapterText = $"J'ai fini le chapitre {reading.CurrentChapter}";
+        ApplyMode(reading.Mode);
 
-        LastChapterReactions.Clear();
-        LastChapterTitle = null;
-        if (reading.LastFinishedChapter >= 1)
-        {
-            var reactions = await api.GetChapterReactionsAsync(_bookId, reading.LastFinishedChapter, CancellationToken.None);
-            var now = timeProvider.GetUtcNow();
-            foreach (var reaction in reactions)
-            {
-                LastChapterReactions.Add(ReactionCard.From(reaction, now));
-            }
-
-            LastChapterTitle = reactions.Count switch
-            {
-                0 => $"Chapitre {reading.LastFinishedChapter} · pas encore de réaction",
-                1 => $"Chapitre {reading.LastFinishedChapter} · 1 réaction",
-                _ => $"Chapitre {reading.LastFinishedChapter} · {reactions.Count} réactions",
-            };
-        }
+        await LoadLastChapterAsync(reading.LastFinishedChapter);
+        await LoadUpcomingAsync();
     });
 
-    /// <summary>Le moment magique : on enregistre la progression, puis on découvre les réactions du chapitre.</summary>
+    /// <summary>Une longue session : le lecteur indique jusqu'où il a lu.</summary>
+    [RelayCommand]
+    private void IncreaseTarget() => TargetChapter++;
+
+    [RelayCommand(CanExecute = nameof(CanDecreaseTarget))]
+    private void DecreaseTarget() => TargetChapter--;
+
+    /// <summary>
+    /// Le moment magique : on enregistre la progression, puis on découvre tout ce que la session a débloqué,
+    /// du chapitre qu'on lisait jusqu'au dernier chapitre terminé.
+    /// </summary>
     [RelayCommand]
     private Task FinishChapterAsync() => RunAsync(async () =>
     {
-        var finishedChapter = CurrentChapter;
+        var fromChapter = CurrentChapter;
+        var finishedChapter = Math.Max(TargetChapter, CurrentChapter);
         await api.FinishChapterAsync(_bookId, finishedChapter, CancellationToken.None);
         await navigator.GoToAsync(Routes.Revelation, new Dictionary<string, object>
         {
             [Routes.BookIdParameter] = _bookId,
+            [Routes.FromChapterParameter] = fromChapter,
             [Routes.ChapterParameter] = finishedChapter,
         });
     });
+
+    /// <summary>
+    /// Change ce que le lecteur voit à l'avance. Passer en « Tout voir » se confirme : ce qu'on a lu, on ne peut pas l'oublier.
+    /// </summary>
+    [RelayCommand]
+    private async Task SelectModeAsync(ReadingModeOption option)
+    {
+        if (option.Mode == Mode || IsBusy)
+        {
+            return;
+        }
+
+        if (option.Mode == ReadingMode.Everything && !await dialogs.ConfirmAsync(
+                "Tout voir ?",
+                "Tu verras ce que tes amis ont dit des chapitres que tu n'as pas encore lus. Une fois lu, impossible de l'oublier.",
+                "Tout voir",
+                "Annuler"))
+        {
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            await api.ChangeReadingModeAsync(_bookId, option.Mode, CancellationToken.None);
+            ApplyMode(option.Mode);
+            await LoadUpcomingAsync();
+        });
+    }
 
     [RelayCommand]
     private Task ReactAsync() =>
@@ -105,5 +167,80 @@ public sealed partial class BookViewModel(IApiClient api, INavigator navigator, 
     {
         await RunAsync(() => api.FinishBookAsync(_bookId, CancellationToken.None));
         await LoadAsync();
+    }
+
+    private void ApplyMode(ReadingMode mode)
+    {
+        Mode = mode;
+        ModeDescription = ReadingModes.DescriptionFor(mode);
+        ReadingModes.Select(ModeOptions, mode);
+    }
+
+    private async Task LoadLastChapterAsync(int lastFinishedChapter)
+    {
+        LastChapterReactions.Clear();
+        LastChapterTitle = null;
+        if (lastFinishedChapter < 1)
+        {
+            return;
+        }
+
+        var reactions = await api.GetChapterReactionsAsync(_bookId, lastFinishedChapter, CancellationToken.None);
+        var now = timeProvider.GetUtcNow();
+        foreach (var reaction in reactions)
+        {
+            LastChapterReactions.Add(ReactionCard.From(reaction, now));
+        }
+
+        LastChapterTitle = reactions.Count switch
+        {
+            0 => $"Chapitre {lastFinishedChapter} · pas encore de réaction",
+            1 => $"Chapitre {lastFinishedChapter} · 1 réaction",
+            _ => $"Chapitre {lastFinishedChapter} · {reactions.Count} réactions",
+        };
+    }
+
+    /// <summary>Ce qui attend le lecteur plus loin : l'API n'envoie que ce que son mode lui permet de voir.</summary>
+    private async Task LoadUpcomingAsync()
+    {
+        NextStop = null;
+        AheadMessage = null;
+        LaterLandmarks.Clear();
+        UpcomingReactions.Clear();
+
+        if (IsFinished)
+        {
+            return;
+        }
+
+        if (Mode == ReadingMode.Surprise)
+        {
+            AheadMessage = "Mode surprise : rien ne t'est montré à l'avance.";
+            return;
+        }
+
+        var upcoming = await api.GetUpcomingReactionsAsync(_bookId, CancellationToken.None);
+        if (upcoming.Count == 0)
+        {
+            AheadMessage = "Aucune réaction de tes amis plus loin dans le livre, pour l'instant.";
+            return;
+        }
+
+        if (Mode == ReadingMode.Landmarks)
+        {
+            NextStop = ReadingModes.DescribeNextStop(upcoming);
+            foreach (var landmark in ReadingModes.DescribeLaterLandmarks(upcoming))
+            {
+                LaterLandmarks.Add(landmark);
+            }
+
+            return;
+        }
+
+        var now = timeProvider.GetUtcNow();
+        foreach (var reaction in upcoming.Where(reaction => reaction.Content is not null))
+        {
+            UpcomingReactions.Add(ReactionCard.From(reaction, now));
+        }
     }
 }

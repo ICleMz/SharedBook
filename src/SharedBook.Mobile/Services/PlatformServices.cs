@@ -92,3 +92,10 @@ internal sealed class MauiShareService : IShareService
     public Task ShareTextAsync(string title, string text) =>
         Share.Default.RequestAsync(new ShareTextRequest { Title = title, Text = text });
 }
+
+/// <summary>Les boîtes de dialogue natives, affichées par la page visible.</summary>
+internal sealed class MauiDialogService : IDialogService
+{
+    public Task<bool> ConfirmAsync(string title, string message, string accept, string cancel) =>
+        Shell.Current.DisplayAlertAsync(title, message, accept, cancel);
+}

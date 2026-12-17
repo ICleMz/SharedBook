@@ -11,14 +11,16 @@ internal sealed class ReactionRepository(SharedBookDbContext dbContext) : IReact
     public void Add(Reaction reaction) => dbContext.Reactions.Add(reaction);
 
     // Profite de l'index (BookId, Chapter) de la table Reactions.
-    public async Task<IReadOnlyList<Reaction>> ListByChapterAsync(
+    public async Task<IReadOnlyList<Reaction>> ListByChaptersAsync(
         BookId bookId,
-        int chapter,
+        int fromChapter,
+        int toChapter,
         IReadOnlyCollection<UserId> authorIds,
         CancellationToken cancellationToken) =>
         await dbContext.Reactions
             .Where(reaction => reaction.BookId == bookId
-                && reaction.Chapter == chapter
+                && reaction.Chapter >= fromChapter
+                && reaction.Chapter <= toChapter
                 && authorIds.Contains(reaction.AuthorId))
             .ToListAsync(cancellationToken);
 }

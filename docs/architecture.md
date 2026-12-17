@@ -100,7 +100,8 @@ Toutes exigent un utilisateur connecté, sauf la connexion et les contrôles de 
 |---|---|
 | `POST /auth/google`, `POST /auth/refresh`, `POST /auth/sign-out` | Connexion (voir plus bas) |
 | `POST /auth/dev` | Développement seulement : se connecter avec un simple prénom, `{ "displayName": "Léa" }`. La route n'existe pas ailleurs |
-| `GET /me` | Mon profil, avec mon code ami |
+| `GET /me` | Mon profil, avec mon code ami et le mode de lecture de mes prochains livres |
+| `PUT /me/reading-mode` | Le mode de lecture de mes prochains livres : `{ "mode": "landmarks" }` (`surprise`, `landmarks` ou `everything`) |
 | `GET /readings` | Mes lectures : celles en cours d'abord, avec les amis qui lisent le même livre |
 | `GET /friends` | Mes amis, les demandes reçues et envoyées |
 | `POST /friends/requests` | Demander quelqu'un en ami avec son code : `{ "friendCode": "K7QM-4XPA" }` (201, ou 200 s'il avait déjà demandé : vous êtes amis) |
@@ -113,8 +114,11 @@ Toutes exigent un utilisateur connecté, sauf la connexion et les contrôles de 
 | `GET /books/{bookId}/reading` | Où j'en suis dans ce livre |
 | `POST /books/{bookId}/reading/finished-chapters` | Terminer un chapitre : `{ "chapter": 4 }` |
 | `POST /books/{bookId}/reading/finish` | Terminer le livre |
+| `PUT /books/{bookId}/reading/mode` | Changer le mode de lecture de ce livre : `{ "mode": "everything" }` |
+| `GET /books/{bookId}/reading/upcoming-reactions` | Les réactions de mes amis placées plus loin que moi, selon mon mode : rien, des repères sans contenu, ou tout |
 | `POST /books/{bookId}/chapters/{chapter}/reactions` | Publier une réaction (201) |
 | `GET /books/{bookId}/chapters/{chapter}/reactions` | Les réactions que je peux voir, de la plus ancienne à la plus récente |
+| `GET /books/{bookId}/reactions?fromChapter=2&toChapter=15` | Les réactions que je peux voir sur plusieurs chapitres, dans l'ordre du livre : tout ce qu'une longue session a débloqué |
 
 - **Les objets d'échange** vivent dans `SharedBook.Contracts`, partagé avec l'app. Ils ne dépendent ni du Domain ni de l'Application (un test d'architecture le vérifie) : l'app installée sur les téléphones ne casse pas quand le Domain évolue.
 - **Le JSON est lisible** : les énumérations s'écrivent en mots (`"friends"`, `"love"`), et le contenu d'une réaction porte son type : `{ "type": "emotion", "emotion": "love" }` ou `{ "type": "text", "text": "…" }`.
@@ -133,13 +137,16 @@ Toutes exigent un utilisateur connecté, sauf la connexion et les contrôles de 
 
 ### La règle de visibilité
 
-C'est le cœur métier, elle vit dans Domain :
+C'est le cœur métier, elle vit dans Domain (`Reaction.DisclosureTo`) :
 
-> Je vois une réaction si son auteur m'y a donné accès **ET** si j'ai terminé le chapitre où elle est placée.
+> Je vois ce que dit une réaction si son auteur m'y a donné accès **ET** si j'ai terminé le chapitre où elle est placée, ou si j'ai choisi de tout voir pour ce livre.
 
-Pour un livre donné, les réactions visibles sont celles :
-- placées à un chapitre **inférieur ou égal** au dernier chapitre que j'ai terminé ;
-- **et** dont je suis l'auteur, ou dont la visibilité est « Mes amis » et dont l'auteur est mon ami.
+Plus précisément, l'auteur voit toujours ses réactions. Pour les autres lecteurs, une réaction est :
+- **cachée** sans accès : il faut que sa visibilité soit « Mes amis », être ami de l'auteur et avoir commencé le livre ;
+- **visible** si son chapitre est **inférieur ou égal** au dernier chapitre terminé (ou si le livre est terminé) ;
+- sinon, selon le mode de lecture du livre : cachée (Surprise), **un repère** (Repères : l'auteur, le chapitre, et s'il s'agit d'un vocal, jamais le contenu), ou visible (Tout voir).
+
+Le filtre est fait par l'API : en mode Repères, le contenu d'une réaction à venir n'est jamais envoyé au téléphone. Un test d'intégration le vérifie sur le JSON brut.
 
 La règle est testée unitairement dans Domain, et n'est écrite qu'à cet endroit. Pour afficher les réactions d'un chapitre, la base fait un premier tri (ce livre, ce chapitre, mes amis et moi), ce qui évite de tout charger ; la règle du Domain tranche ensuite, réaction par réaction. La traduire en SQL l'aurait dupliquée, avec le risque de voir les deux versions diverger.
 
@@ -221,9 +228,9 @@ Format AAC (fichier `.m4a`), **3 minutes maximum**, soit 1 à 2 Mo par vocal.
 
 ### Terminer un chapitre
 
-1. L'app signale à l'API que le chapitre N est terminé (`POST /books/{bookId}/reading/finished-chapters`).
+1. L'app signale à l'API que le chapitre N est terminé (`POST /books/{bookId}/reading/finished-chapters`). Après une longue session, N peut être plusieurs chapitres plus loin.
 2. L'API met à jour la position de la lecture.
-3. L'app récupère les réactions du chapitre N visibles pour l'utilisateur (`GET /books/{bookId}/chapters/{N}/reactions`) : c'est le moment magique.
+3. L'app récupère les réactions débloquées, du premier chapitre lu pendant la session jusqu'au chapitre N (`GET /books/{bookId}/reactions?fromChapter=…&toChapter=N`) : c'est le moment magique.
 
 ## Tests
 

@@ -61,5 +61,6 @@ public sealed class SharedBookDbContext(DbContextOptions<SharedBookDbContext> op
         configurationBuilder.Properties<ReactionVisibility>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<FriendshipStatus>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<LoginProvider>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<ReadingMode>().HaveConversion<string>().HaveMaxLength(20);
     }
 }

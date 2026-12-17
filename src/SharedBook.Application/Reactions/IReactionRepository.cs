@@ -9,10 +9,14 @@ public interface IReactionRepository
 {
     void Add(Reaction reaction);
 
-    /// <summary>Les réactions placées à ce chapitre de ce livre par ces auteurs, dans n'importe quel ordre.</summary>
-    Task<IReadOnlyList<Reaction>> ListByChapterAsync(
+    /// <summary>
+    /// Les réactions de ces auteurs placées dans ce livre, du chapitre <paramref name="fromChapter"/>
+    /// au chapitre <paramref name="toChapter"/> inclus, dans n'importe quel ordre.
+    /// </summary>
+    Task<IReadOnlyList<Reaction>> ListByChaptersAsync(
         BookId bookId,
-        int chapter,
+        int fromChapter,
+        int toChapter,
         IReadOnlyCollection<UserId> authorIds,
         CancellationToken cancellationToken);
 }

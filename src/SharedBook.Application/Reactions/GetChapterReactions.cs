@@ -7,12 +7,23 @@ using SharedBook.Domain.Users;
 
 namespace SharedBook.Application.Reactions;
 
-/// <summary>Un lecteur consulte les réactions d'un chapitre : celles qu'il a le droit de voir.</summary>
-public sealed record GetChapterReactionsQuery(UserId ViewerId, BookId BookId, int Chapter);
+/// <summary>
+/// Un lecteur consulte les réactions d'un chapitre, ou de plusieurs à la suite (après une longue session de lecture) :
+/// celles dont il a le droit de voir le contenu.
+/// </summary>
+public sealed record GetChapterReactionsQuery(UserId ViewerId, BookId BookId, int FromChapter, int ToChapter)
+{
+    /// <summary>Les réactions d'un seul chapitre.</summary>
+    public GetChapterReactionsQuery(UserId viewerId, BookId bookId, int chapter)
+        : this(viewerId, bookId, chapter, chapter)
+    {
+    }
+}
 
 /// <summary>Une réaction telle qu'on la montre au lecteur, avec le nom de son auteur.</summary>
 public sealed record ChapterReaction(
     ReactionId Id,
+    int Chapter,
     UserId AuthorId,
     string AuthorName,
     ReactionContent Content,
@@ -29,15 +40,22 @@ public sealed class GetChapterReactionsHandler(
         GetChapterReactionsQuery query,
         CancellationToken cancellationToken)
     {
+        var fromChapter = Math.Max(query.FromChapter, 1);
+        if (query.ToChapter < fromChapter)
+        {
+            return [];
+        }
+
         var viewerReading = await readings.FindAsync(query.ViewerId, query.BookId, cancellationToken);
         var friendIds = await friendships.GetFriendIdsAsync(query.ViewerId, cancellationToken);
 
         // Deux temps :
-        // 1. la base fait un premier tri (ce chapitre, mes amis et moi), pour ne pas charger toutes les réactions ;
+        // 1. la base fait un premier tri (ces chapitres, mes amis et moi), pour ne pas charger toutes les réactions ;
         // 2. la règle du Domain tranche, réaction par réaction. Elle reste ainsi écrite à un seul endroit.
-        var candidates = await reactions.ListByChapterAsync(
+        var candidates = await reactions.ListByChaptersAsync(
             query.BookId,
-            query.Chapter,
+            fromChapter,
+            query.ToChapter,
             [query.ViewerId, .. friendIds],
             cancellationToken);
 
@@ -46,7 +64,8 @@ public sealed class GetChapterReactionsHandler(
                 query.ViewerId,
                 viewerReading,
                 viewerIsFriendOfAuthor: friendIds.Contains(reaction.AuthorId)))
-            .OrderBy(reaction => reaction.CreatedAt)
+            .OrderBy(reaction => reaction.Chapter)
+            .ThenBy(reaction => reaction.CreatedAt)
             .ToList();
 
         var authorNames = await users.GetDisplayNamesAsync(
@@ -57,6 +76,7 @@ public sealed class GetChapterReactionsHandler(
         [
             .. visibleReactions.Select(reaction => new ChapterReaction(
                 reaction.Id,
+                reaction.Chapter,
                 reaction.AuthorId,
                 authorNames[reaction.AuthorId],
                 reaction.Content,

@@ -20,6 +20,7 @@ internal sealed class ReadingConfiguration : IEntityTypeConfiguration<Reading>
         builder.Property(reading => reading.StartedAt);
         builder.Property(reading => reading.LastFinishedChapter);
         builder.Property(reading => reading.FinishedAt);
+        builder.Property(reading => reading.Mode);
 
         // Une seule lecture par utilisateur et par livre (la relecture est une question ouverte).
         builder.HasIndex(reading => new { reading.UserId, reading.BookId }).IsUnique();

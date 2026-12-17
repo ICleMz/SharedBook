@@ -16,7 +16,7 @@ partial class SharedBookDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261216142301_AddFriendCodes";
+    public override string LastMigrationId => "20261217084916_AddReadingModes";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -213,6 +213,11 @@ partial class SharedBookDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("LastFinishedChapter")
                     .HasColumnType("int");
 
+                b.Property<string>("Mode")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
                 b.Property<DateTimeOffset>("StartedAt")
                     .HasColumnType("datetimeoffset");
 
@@ -233,6 +238,11 @@ partial class SharedBookDbContextModelSnapshot : ModelSnapshot
             {
                 b.Property<Guid>("Id")
                     .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("DefaultReadingMode")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
 
                 b.Property<string>("DefaultVisibility")
                     .IsRequired()

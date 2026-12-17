@@ -1,4 +1,5 @@
 using SharedBook.Domain.Common;
+using SharedBook.Domain.Readings;
 using static SharedBook.Domain.Tests.TestData;
 
 namespace SharedBook.Domain.Tests.Readings;
@@ -16,6 +17,28 @@ public sealed class ReadingTests
         Assert.Equal(1, reading.CurrentChapter);
         Assert.False(reading.IsFinished);
     }
+
+    [Fact]
+    public void NewReading_ShowsLandmarksByDefault() =>
+        Assert.Equal(ReadingMode.Landmarks, ReadingAt(lastFinishedChapter: 0).Mode);
+
+    [Fact]
+    public void Start_WithAMode_KeepsIt() =>
+        Assert.Equal(ReadingMode.Surprise, ReadingAt(lastFinishedChapter: 0, mode: ReadingMode.Surprise).Mode);
+
+    [Fact]
+    public void ChangeMode_UpdatesIt_EvenOnceTheBookIsFinished()
+    {
+        var reading = FinishedReading();
+
+        reading.ChangeMode(ReadingMode.Everything);
+
+        Assert.Equal(ReadingMode.Everything, reading.Mode);
+    }
+
+    [Fact]
+    public void ChangeMode_UnknownMode_Throws() =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => ReadingAt(lastFinishedChapter: 0).ChangeMode((ReadingMode)42));
 
     [Fact]
     public void FinishChapter_MovesToNextChapter()

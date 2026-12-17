@@ -17,6 +17,7 @@
             <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
             <Label Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={StaticResource IsNotNull}}" Style="{StaticResource ErrorText}" />
 
+            <!-- Où j'en suis, et le geste qui débloque les réactions : un chapitre, ou plusieurs après une longue session. -->
             <Border Style="{StaticResource Card}" Padding="18" StrokeShape="RoundRectangle 20">
                 <VerticalStackLayout Spacing="14">
                     <HorizontalStackLayout Spacing="12">
@@ -24,10 +25,76 @@
                               WidthRequest="18" HeightRequest="26" VerticalOptions="Center" />
                         <Label Text="{Binding StatusText}" Style="{StaticResource TitleMedium}" FontSize="21" VerticalOptions="Center" />
                     </HorizontalStackLayout>
+
+                    <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8"
+                          IsVisible="{Binding IsFinished, Converter={StaticResource IsFalse}}">
+                        <Label Text="Tu as lu plusieurs chapitres ?" Style="{StaticResource MutedLabel}" FontSize="14" VerticalOptions="Center" />
+                        <Button Grid.Column="1" Text="−" Style="{StaticResource ChoiceButton}" Command="{Binding DecreaseTargetCommand}"
+                                WidthRequest="44" Padding="0" FontSize="20" SemanticProperties.Description="Un chapitre de moins" />
+                        <Label Grid.Column="2" Text="{Binding TargetChapter}" Style="{StaticResource Strong}" FontSize="18"
+                               WidthRequest="36" HorizontalTextAlignment="Center" VerticalOptions="Center" />
+                        <Button Grid.Column="3" Text="+" Style="{StaticResource ChoiceButton}" Command="{Binding IncreaseTargetCommand}"
+                                WidthRequest="44" Padding="0" FontSize="20" SemanticProperties.Description="Un chapitre de plus" />
+                    </Grid>
+
                     <Button Text="{Binding FinishChapterText}" Command="{Binding FinishChapterCommand}" IsVisible="{Binding IsFinished, Converter={StaticResource IsFalse}}" />
                     <Button Text="Réagir à ce livre" Style="{StaticResource LinkButton}" Command="{Binding ReactCommand}" />
                 </VerticalStackLayout>
             </Border>
+
+            <!-- Ce qui m'attend plus loin, selon le mode choisi pour ce livre. -->
+            <VerticalStackLayout Spacing="12" IsVisible="{Binding IsFinished, Converter={StaticResource IsFalse}}">
+                <Label Text="Ce qui t'attend" Style="{StaticResource SectionHeader}" />
+                <FlexLayout BindableLayout.ItemsSource="{Binding ModeOptions}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ReadingModeOption">
+                            <Button Text="{Binding Label}" Style="{StaticResource ChoiceButton}" FontSize="14" Padding="4,0"
+                                    FlexLayout.Grow="1" FlexLayout.Basis="0" Margin="3"
+                                    Command="{Binding SelectModeCommand, Source={RelativeSource AncestorType={x:Type vm:BookViewModel}}, x:DataType=vm:BookViewModel}"
+                                    CommandParameter="{Binding .}">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button" Binding="{Binding IsSelected}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource CoralTint}" />
+                                        <Setter Property="BorderColor" Value="{StaticResource Coral}" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </FlexLayout>
+                <Label Text="{Binding ModeDescription}" Style="{StaticResource MutedLabel}" FontSize="14" />
+
+                <!-- Repères : le prochain arrêt, puis les chapitres suivants où des amis ont réagi. -->
+                <Border IsVisible="{Binding NextStop, Converter={StaticResource IsNotNull}}" BackgroundColor="{StaticResource Ink}"
+                        StrokeThickness="0" StrokeShape="RoundRectangle 18" Padding="18">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="PROCHAIN ARRÊT" TextColor="{StaticResource OnInkMuted}" FontSize="12" CharacterSpacing="1.5"
+                                   FontFamily="{StaticResource FontStrong}" />
+                            <Label Text="{Binding NextStop}" TextColor="{StaticResource OnInk}" FontFamily="{StaticResource FontTitle}" FontSize="18" />
+                        </VerticalStackLayout>
+                        <Path Grid.Column="1" Data="M7 3h10v18l-5-4-5 4z" Fill="{StaticResource Coral}" Aspect="Uniform"
+                              WidthRequest="16" HeightRequest="24" VerticalOptions="Start" />
+                    </Grid>
+                </Border>
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding LaterLandmarks}" Spacing="8">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:LandmarkItem">
+                            <Grid ColumnDefinitions="96,*" ColumnSpacing="10">
+                                <Label Text="{Binding Chapter}" Style="{StaticResource Strong}" FontSize="14" />
+                                <Label Grid.Column="1" Text="{Binding Who}" Style="{StaticResource MutedLabel}" FontSize="14" />
+                            </Grid>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+                <!-- Tout voir : les réactions à venir, avec leur contenu. -->
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding UpcomingReactions}"
+                                     BindableLayout.ItemTemplate="{StaticResource ReactionTemplate}" Spacing="10" />
+
+                <Label Text="{Binding AheadMessage}" IsVisible="{Binding AheadMessage, Converter={StaticResource IsNotNull}}"
+                       Style="{StaticResource MutedLabel}" FontSize="14" />
+            </VerticalStackLayout>
 
             <Label Text="{Binding LastChapterTitle}" Style="{StaticResource SectionHeader}"
                    IsVisible="{Binding LastChapterTitle, Converter={StaticResource IsNotNull}}" />

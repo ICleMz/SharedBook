@@ -37,10 +37,26 @@ public sealed class Reading
 
     public bool IsFinished => FinishedAt is not null;
 
+    /// <summary>Ce que le lecteur accepte de voir, à l'avance, des réactions placées plus loin que lui.</summary>
+    public ReadingMode Mode { get; private set; }
+
     // La date est passée en paramètre plutôt que lue dans l'horloge :
     // les tests peuvent ainsi fixer le temps et rester reproductibles.
-    public static Reading Start(UserId userId, BookId bookId, DateTimeOffset now) =>
-        new(ReadingId.New(), userId, bookId, now);
+    public static Reading Start(UserId userId, BookId bookId, DateTimeOffset now, ReadingMode mode = ReadingMode.Landmarks)
+    {
+        EnsureDefined(mode);
+        return new Reading(ReadingId.New(), userId, bookId, now) { Mode = mode };
+    }
+
+    /// <summary>
+    /// Change ce que le lecteur voit à l'avance. Possible à tout moment : revenir à un mode plus discret
+    /// cache de nouveau ce qui n'est pas débloqué, même si le lecteur l'a déjà vu.
+    /// </summary>
+    public void ChangeMode(ReadingMode mode)
+    {
+        EnsureDefined(mode);
+        Mode = mode;
+    }
 
     /// <summary>
     /// Termine un chapitre. On peut avancer de plusieurs chapitres d'un coup (une longue session de lecture),
@@ -87,6 +103,14 @@ public sealed class Reading
         if (IsFinished)
         {
             throw new DomainException("Ce livre est déjà terminé.");
+        }
+    }
+
+    private static void EnsureDefined(ReadingMode mode)
+    {
+        if (!Enum.IsDefined(mode))
+        {
+            throw new ArgumentOutOfRangeException(nameof(mode), mode, "Mode de lecture inconnu.");
         }
     }
 }

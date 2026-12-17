@@ -1,5 +1,6 @@
 using SharedBook.Application.Books;
 using SharedBook.Application.Common;
+using SharedBook.Application.Users;
 using SharedBook.Domain.Books;
 using SharedBook.Domain.Readings;
 using SharedBook.Domain.Users;
@@ -14,6 +15,7 @@ public sealed record StartReadingCommand(UserId ReaderId, BookId BookId);
 public sealed class StartReadingHandler(
     IBookRepository books,
     IReadingRepository readings,
+    IUserRepository users,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
 {
@@ -30,7 +32,11 @@ public sealed class StartReadingHandler(
             throw new ConflictException("Ce livre a déjà été commencé.");
         }
 
-        var reading = Reading.Start(command.ReaderId, command.BookId, timeProvider.GetUtcNow());
+        var reader = await users.FindAsync(command.ReaderId, cancellationToken)
+            ?? throw new NotFoundException("Ce compte n'existe pas.");
+
+        // Le livre démarre dans le mode que le lecteur a choisi pour ses nouveaux livres.
+        var reading = Reading.Start(command.ReaderId, command.BookId, timeProvider.GetUtcNow(), reader.DefaultReadingMode);
         readings.Add(reading);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

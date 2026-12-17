@@ -11,9 +11,13 @@ internal static class TestData
     public static readonly DateTimeOffset Now = new(2026, 12, 16, 10, 0, 0, TimeSpan.Zero);
 
     /// <summary>Crée une lecture dont le dernier chapitre terminé est <paramref name="lastFinishedChapter"/>.</summary>
-    public static Reading ReadingAt(int lastFinishedChapter, UserId? userId = null, BookId? bookId = null)
+    public static Reading ReadingAt(
+        int lastFinishedChapter,
+        UserId? userId = null,
+        BookId? bookId = null,
+        ReadingMode mode = ReadingMode.Landmarks)
     {
-        var reading = Reading.Start(userId ?? UserId.New(), bookId ?? BookId.New(), Now);
+        var reading = Reading.Start(userId ?? UserId.New(), bookId ?? BookId.New(), Now, mode);
         if (lastFinishedChapter > 0)
         {
             reading.FinishChapter(lastFinishedChapter);

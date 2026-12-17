@@ -1,5 +1,6 @@
 using SharedBook.Domain.Common;
 using SharedBook.Domain.Reactions;
+using SharedBook.Domain.Readings;
 
 namespace SharedBook.Domain.Users;
 
@@ -30,6 +31,9 @@ public sealed class User
     /// <summary>La visibilité proposée par défaut pour ses nouvelles réactions.</summary>
     public ReactionVisibility DefaultVisibility { get; private set; }
 
+    /// <summary>Le mode de lecture de ses nouveaux livres. Par défaut : les repères.</summary>
+    public ReadingMode DefaultReadingMode { get; private set; } = ReadingMode.Landmarks;
+
     /// <summary>Crée un utilisateur, avec son code ami. Par défaut, ses réactions sont visibles par ses amis.</summary>
     public static User Create(string displayName) =>
         new(UserId.New(), ValidateDisplayName(displayName), ReactionVisibility.Friends, FriendCode.New());
@@ -44,6 +48,16 @@ public sealed class User
         }
 
         DefaultVisibility = visibility;
+    }
+
+    public void ChangeDefaultReadingMode(ReadingMode mode)
+    {
+        if (!Enum.IsDefined(mode))
+        {
+            throw new ArgumentOutOfRangeException(nameof(mode), mode, "Mode de lecture inconnu.");
+        }
+
+        DefaultReadingMode = mode;
     }
 
     private static string ValidateDisplayName(string displayName)

@@ -16,6 +16,7 @@ namespace SharedBook.Api.Mapping;
 /// <remarks>
 /// Les deux côtés ont des types de même nom (Emotion, ReactionVisibility…), mais restent séparés exprès :
 /// l'app ne dépend pas du Domain, et le Domain peut évoluer sans casser l'app déjà installée sur les téléphones.
+/// Les énumérations passent d'un côté à l'autre par leur nom (voir <see cref="EnumMapping"/>).
 /// </remarks>
 internal static class ReactionMapping
 {
@@ -35,29 +36,33 @@ internal static class ReactionMapping
     };
 
     public static DomainVisibility ToDomain(this ContractVisibility visibility) =>
-        ConvertByName<ContractVisibility, DomainVisibility>(visibility);
+        EnumMapping.ConvertByName<ContractVisibility, DomainVisibility>(visibility);
 
     public static ContractVisibility ToContract(this DomainVisibility visibility) =>
-        ConvertByName<DomainVisibility, ContractVisibility>(visibility);
+        EnumMapping.ConvertByName<DomainVisibility, ContractVisibility>(visibility);
 
     public static ReactionResponse ToResponse(this ChapterReaction reaction) =>
         new(
             reaction.Id.Value,
+            reaction.Chapter,
             reaction.AuthorId.Value,
             reaction.AuthorName,
             reaction.Content.ToContract(),
             reaction.Visibility.ToContract(),
             reaction.CreatedAt);
 
+    public static UpcomingReactionResponse ToResponse(this UpcomingReaction reaction) =>
+        new(
+            reaction.Id.Value,
+            reaction.Chapter,
+            reaction.AuthorName,
+            reaction.IsVoice,
+            reaction.Content?.ToContract(),
+            reaction.CreatedAt);
+
     private static DomainEmotion ToDomain(this ContractEmotion emotion) =>
-        ConvertByName<ContractEmotion, DomainEmotion>(emotion);
+        EnumMapping.ConvertByName<ContractEmotion, DomainEmotion>(emotion);
 
     private static ContractEmotion ToContract(this DomainEmotion emotion) =>
-        ConvertByName<DomainEmotion, ContractEmotion>(emotion);
-
-    // Les énumérations ont les mêmes noms des deux côtés (un test le vérifie) : on passe d'une valeur à l'autre par son nom.
-    private static TTo ConvertByName<TFrom, TTo>(TFrom value)
-        where TFrom : struct, Enum
-        where TTo : struct, Enum =>
-        Enum.Parse<TTo>(value.ToString());
+        EnumMapping.ConvertByName<DomainEmotion, ContractEmotion>(emotion);
 }

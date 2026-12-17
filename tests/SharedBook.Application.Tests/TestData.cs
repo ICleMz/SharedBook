@@ -14,9 +14,13 @@ internal static class TestData
     public static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     /// <summary>Crée une lecture dont le dernier chapitre terminé est <paramref name="lastFinishedChapter"/>.</summary>
-    public static Reading ReadingAt(UserId readerId, BookId bookId, int lastFinishedChapter)
+    public static Reading ReadingAt(
+        UserId readerId,
+        BookId bookId,
+        int lastFinishedChapter,
+        ReadingMode mode = ReadingMode.Landmarks)
     {
-        var reading = Reading.Start(readerId, bookId, Now);
+        var reading = Reading.Start(readerId, bookId, Now, mode);
         if (lastFinishedChapter > 0)
         {
             reading.FinishChapter(lastFinishedChapter);

@@ -29,6 +29,16 @@ public interface IApiClient
 
     Task<IReadOnlyList<ReactionResponse>> GetChapterReactionsAsync(Guid bookId, int chapter, CancellationToken cancellationToken);
 
+    /// <summary>Les réactions visibles de plusieurs chapitres à la suite, dans l'ordre du livre.</summary>
+    Task<IReadOnlyList<ReactionResponse>> GetReactionsAsync(Guid bookId, int fromChapter, int toChapter, CancellationToken cancellationToken);
+
+    /// <summary>Les réactions de mes amis placées plus loin que moi, selon mon mode de lecture.</summary>
+    Task<IReadOnlyList<UpcomingReactionResponse>> GetUpcomingReactionsAsync(Guid bookId, CancellationToken cancellationToken);
+
+    Task ChangeReadingModeAsync(Guid bookId, ReadingMode mode, CancellationToken cancellationToken);
+
+    Task ChangeDefaultReadingModeAsync(ReadingMode mode, CancellationToken cancellationToken);
+
     Task PostReactionAsync(Guid bookId, int chapter, PostReactionRequest request, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<CatalogBookResponse>> SearchBooksAsync(string text, CancellationToken cancellationToken);
@@ -69,6 +79,24 @@ public sealed class ApiClient(HttpClient httpClient) : IApiClient
 
     public async Task<IReadOnlyList<ReactionResponse>> GetChapterReactionsAsync(Guid bookId, int chapter, CancellationToken cancellationToken) =>
         await GetAsync<List<ReactionResponse>>($"books/{bookId}/chapters/{chapter}/reactions", cancellationToken);
+
+    public async Task<IReadOnlyList<ReactionResponse>> GetReactionsAsync(
+        Guid bookId,
+        int fromChapter,
+        int toChapter,
+        CancellationToken cancellationToken) =>
+        await GetAsync<List<ReactionResponse>>(
+            $"books/{bookId}/reactions?fromChapter={fromChapter}&toChapter={toChapter}",
+            cancellationToken);
+
+    public async Task<IReadOnlyList<UpcomingReactionResponse>> GetUpcomingReactionsAsync(Guid bookId, CancellationToken cancellationToken) =>
+        await GetAsync<List<UpcomingReactionResponse>>($"books/{bookId}/reading/upcoming-reactions", cancellationToken);
+
+    public Task ChangeReadingModeAsync(Guid bookId, ReadingMode mode, CancellationToken cancellationToken) =>
+        PutAsync($"books/{bookId}/reading/mode", new ChangeReadingModeRequest(mode), cancellationToken);
+
+    public Task ChangeDefaultReadingModeAsync(ReadingMode mode, CancellationToken cancellationToken) =>
+        PutAsync("me/reading-mode", new ChangeReadingModeRequest(mode), cancellationToken);
 
     public Task PostReactionAsync(Guid bookId, int chapter, PostReactionRequest request, CancellationToken cancellationToken) =>
         PostAsync($"books/{bookId}/chapters/{chapter}/reactions", request, cancellationToken);
@@ -112,5 +140,11 @@ public sealed class ApiClient(HttpClient httpClient) : IApiClient
     {
         using var response = await httpClient.PostAsJsonAsync(uri, body, cancellationToken);
         return await response.ReadAsync<T>(cancellationToken);
+    }
+
+    private async Task PutAsync(string uri, object body, CancellationToken cancellationToken)
+    {
+        using var response = await httpClient.PutAsJsonAsync(uri, body, cancellationToken);
+        await response.EnsureSuccessAsync(cancellationToken);
     }
 }

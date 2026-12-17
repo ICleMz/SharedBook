@@ -40,6 +40,7 @@ public static class MauiProgram
         services.AddSingleton<ISessionStore, SecureSessionStore>();
         services.AddSingleton<INavigator, ShellNavigator>();
         services.AddSingleton<IShareService, MauiShareService>();
+        services.AddSingleton<IDialogService, MauiDialogService>();
 
         // Sur mobile, un HttpClient par adresse, gardé toute la vie de l'app, est la bonne pratique.
         // Les routes de connexion n'ont pas besoin de jeton : elles ont leur propre client, sans AuthenticationHandler.

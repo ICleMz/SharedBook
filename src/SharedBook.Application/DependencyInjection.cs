@@ -23,6 +23,7 @@ public static class DependencyInjection
         services.AddScoped<RefreshSessionHandler>();
         services.AddScoped<SignOutHandler>();
         services.AddScoped<GetCurrentUserHandler>();
+        services.AddScoped<ChangeDefaultReadingModeHandler>();
 
         services.AddScoped<SendFriendRequestHandler>();
         services.AddScoped<AcceptFriendRequestHandler>();
@@ -38,8 +39,10 @@ public static class DependencyInjection
         services.AddScoped<GetMyReadingsHandler>();
         services.AddScoped<FinishChapterHandler>();
         services.AddScoped<FinishBookHandler>();
+        services.AddScoped<ChangeReadingModeHandler>();
         services.AddScoped<PostReactionHandler>();
         services.AddScoped<GetChapterReactionsHandler>();
+        services.AddScoped<GetUpcomingReactionsHandler>();
 
         return services;
     }
