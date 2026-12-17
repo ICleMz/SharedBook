@@ -32,7 +32,7 @@ Tout est en C#, de l'app au serveur : l'app et l'API partagent les mêmes objets
 | Catalogue de livres | **Google Books**, **Open Library** en secours | Bonne couverture des livres français. Les deux derrière une interface commune. |
 | Développement local | **Aspire** | Lance l'API, SQL Server et Azurite en une commande, avec un tableau de bord des logs. |
 | Tests | **xUnit**, **Testcontainers**, tests d'architecture | Voir la section Tests. |
-| Intégration continue | **GitHub Actions** | Compilation et tests à chaque envoi. Machines macOS gratuites pour un dépôt public. |
+| Intégration continue | **GitHub Actions** | Compilation et tests à chaque envoi, et compilation de l'app iPhone sur une machine macOS, gratuite pour un dépôt public. |
 | Hébergement | **Azure**, quand la V1 sera prête | Voir la section Hébergement. |
 
 **Bibliothèques volontairement écartées :**
@@ -267,9 +267,10 @@ Apple impose ses outils (Xcode, sur macOS) pour compiler une app iPhone, même e
 - **Hot Restart** (déployer depuis Windows sur un iPhone branché en USB) **n'est plus pris en charge dans Visual Studio 2026**. Il reste dans Visual Studio 2022, qui ne gère pas les versions récentes de .NET. Ce n'est donc pas une option pour nous.
 - **La solution retenue :**
   1. Au quotidien, on développe et on teste sur **l'émulateur Android** et en **app Windows**, grâce au côté multiplateforme de MAUI.
-  2. La CI compile l'app iOS sur une **machine macOS de GitHub Actions** à chaque envoi, pour détecter tôt les problèmes propres à iOS.
-  3. Quand la V1 est prête, la CI envoie l'app sur **TestFlight**, et on l'installe sur les iPhone.
-- **Le programme Apple Developer (99 € par an) devient obligatoire à l'étape 3**, pas avant. TestFlight et la publication en dépendent.
+  2. La CI compile l'app iOS sur une **machine macOS de GitHub Actions** (workflow `iphone.yml`, gratuit pour un dépôt public) à chaque envoi sur main, pour détecter tôt les problèmes propres à iOS. Le workflow lit la version de Xcode qu'exige le SDK iOS de .NET, et la choisit parmi celles de la machine.
+  3. Pour essayer l'app sur son propre iPhone, ce même workflow, lancé à la main, produit un fichier `.ipa` **non signé**. Sideloadly, sur le PC, le signe avec un compte Apple gratuit et l'installe par USB (l'app expire au bout de 7 jours). L'API du PC est jointe par un tunnel (Microsoft Dev Tunnels), dont l'adresse est donnée à la compilation (`-p:SharedBookApiUrl=…`). Pas à pas dans le README.
+  4. Quand la V1 est prête, la CI envoie l'app sur **TestFlight**, et on l'installe sur les iPhone des testeurs.
+- **Le programme Apple Developer (99 € par an) devient obligatoire à l'étape 4**, pas avant. TestFlight, la publication et « Se connecter avec Apple » en dépendent.
 
 Alternative si besoin : louer un Mac dans le cloud ou emprunter un Mac, et le relier à Visual Studio (« Pair to Mac »).
 

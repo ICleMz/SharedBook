@@ -1,0 +1,92 @@
+# L'app iPhone, compilée sur une machine macOS de GitHub : seuls les outils d'Apple (Xcode) savent le faire.
+# - À chaque envoi sur main, on vérifie qu'elle compile toujours.
+# - À la demande (onglet Actions › iPhone › Run workflow), on produit aussi un fichier .ipa non signé.
+#   Un outil comme Sideloadly le signe avec un compte Apple gratuit et l'installe sur son propre iPhone (voir le README).
+name: iPhone
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      api-url:
+        description: "Adresse https de l'API que l'app appellera (le tunnel vers le PC)"
+        required: true
+        type: string
+
+# Le workflow ne fait que lire le dépôt : il n'a besoin d'aucun autre droit.
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  iphone:
+    name: App iPhone
+    # La machine macOS avec Xcode 27, sur puce Apple.
+    runs-on: xcode-27
+    timeout-minutes: 45
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v7
+
+      - name: Installer le SDK .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # La restauration lit toutes les cibles du projet : il faut aussi la charge de travail Android,
+      # même si seule l'app iPhone est compilée.
+      - name: Installer les charges de travail MAUI
+        run: dotnet workload install maui-ios maui-android
+
+      # Chaque version du SDK iOS de .NET exige une version précise de Xcode : on lit laquelle, et on la choisit.
+      - name: Choisir la version de Xcode attendue
+        run: |
+          plist=$(find "$DOTNET_ROOT/packs" -path "*Microsoft.iOS.Sdk.net11.0*" -name Versions.plist | sort | tail -n 1)
+          version=$(grep -A1 '<key>RecommendedXcodeVersion</key>' "$plist" | sed -n 's:.*<string>\(.*\)</string>.*:\1:p')
+          echo "Le SDK iOS attend Xcode $version"
+          xcode="/Applications/Xcode_${version}.app"
+          if [ ! -d "$xcode" ]; then
+            echo "::error::Xcode $version n'est pas installé sur cette machine. Disponibles :"
+            ls -d /Applications/Xcode*.app
+            exit 1
+          fi
+          sudo xcode-select --switch "$xcode"
+          xcodebuild -version
+
+      # Sans signature : c'est l'outil d'installation qui signera l'app, avec le compte Apple de la personne.
+      # L'adresse de l'API passe par une variable d'environnement, jamais recopiée telle quelle dans le script.
+      - name: Compiler l'app iPhone
+        env:
+          API_URL: ${{ inputs.api-url }}
+        run: >
+          dotnet build src/SharedBook.Mobile/SharedBook.Mobile.csproj
+          --configuration Release
+          --framework net11.0-ios
+          -p:RuntimeIdentifier=ios-arm64
+          -p:EnableCodeSigning=false
+          -p:SharedBookApiUrl="$API_URL"
+
+      # Un fichier .ipa n'est qu'une archive zip : l'app (le dossier .app) rangée dans un dossier Payload.
+      - name: Emballer le fichier .ipa
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          app=$(find src/SharedBook.Mobile/bin/Release/net11.0-ios/ios-arm64 -maxdepth 1 -name "*.app" -type d | head -n 1)
+          echo "App : $app"
+          mkdir -p artifacts/Payload
+          cp -R "$app" artifacts/Payload/
+          (cd artifacts && zip -qry SharedBook.ipa Payload)
+          ls -lh artifacts/SharedBook.ipa
+
+      - name: Publier le fichier .ipa
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v7
+        with:
+          name: SharedBook-iphone
+          path: artifacts/SharedBook.ipa
+          # L'app pointe vers l'API du PC : inutile de la garder longtemps.
+          retention-days: 7

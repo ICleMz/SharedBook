@@ -86,6 +86,35 @@ L'émulateur joint l'API de la machine à l'adresse `http://10.0.2.2:5118`. C'es
 
 Pour repartir de zéro, supprimer le volume Docker de SQL Server créé par Aspire : les données de démo sont recréées au lancement suivant.
 
+## Essayer l'app sur son iPhone, sans Mac et sans payer
+
+Un compte Apple gratuit suffit pour installer l'app sur son propre iPhone. Les limites : l'app expire au bout de **7 jours** (il suffit de la réinstaller), « Se connecter avec Apple » n'y marche pas (Google, oui), et trois apps installées ainsi au plus. TestFlight, pour la faire essayer à d'autres, demandera le programme Apple Developer.
+
+**1. Rendre l'API joignable.** Le téléphone ne voit pas le PC : un tunnel [Microsoft Dev Tunnels](https://learn.microsoft.com/azure/developer/dev-tunnels/) lui donne une adresse https publique, tant que le PC est allumé et qu'Aspire tourne.
+
+```bash
+# Une seule fois : l'outil, la connexion (compte Microsoft ou GitHub), et un tunnel permanent vers le port de l'API
+winget install Microsoft.devtunnel
+devtunnel user login
+devtunnel create sharedbook --allow-anonymous
+devtunnel port create sharedbook -p 5118
+
+# À chaque séance de test, Aspire lancé : affiche l'adresse du tunnel (https://….devtunnels.ms)
+devtunnel host sharedbook
+```
+
+Le tunnel est ouvert à tous ceux qui en connaissent l'adresse, comme le serait l'API en ligne : on le coupe (Ctrl+C) après les tests. En développement, l'API ouvre aussi la connexion par simple prénom (`POST /auth/dev`), qui ne donne accès qu'aux comptes de démo.
+
+**2. Compiler l'app.** Sur GitHub, onglet **Actions › iPhone › Run workflow**, avec l'adresse du tunnel. Une machine macOS de GitHub compile l'app (une vingtaine de minutes) ; le fichier `SharedBook.ipa` se télécharge en bas de la page de l'exécution (« Artifacts »).
+
+**3. L'installer.** Avec [Sideloadly](https://sideloadly.io/) sur le PC :
+
+1. Installer d'abord iTunes et iCloud **depuis le site d'Apple** (les versions du Microsoft Store ne conviennent pas), puis Sideloadly.
+2. Brancher l'iPhone en USB, glisser `SharedBook.ipa` dans Sideloadly, entrer son identifiant Apple et lancer. Sideloadly demande le mot de passe du compte Apple : un compte secondaire, créé pour l'occasion, évite de confier celui de tous les jours.
+3. Sur l'iPhone : **Réglages › Confidentialité et sécurité › Mode développeur** (le téléphone redémarre), puis **Réglages › Général › VPN et gestion de l'appareil** pour faire confiance au compte qui a signé l'app.
+
+On se connecte ensuite avec Google. La version iPhone est compilée en Release : la connexion de développement n'y apparaît pas.
+
 ## La connexion
 
 L'app se connecte avec Google (Android et iPhone) ou Apple (iPhone), puis utilise les jetons de l'API (détails dans [architecture.md](docs/architecture.md#connexion)). La clé qui signe les jetons de l'API est générée par Aspire au premier lancement et gardée sur la machine, hors du dépôt : rien à faire. Les tests remplacent Google et Apple par des faux : ils n'ont besoin d'aucun réglage.

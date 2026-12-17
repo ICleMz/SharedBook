@@ -49,6 +49,14 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
   </ItemGroup>
 
+  <!--
+    L'adresse de l'API, si on la donne à la compilation (dotnet build -p:SharedBookApiUrl=https://…) :
+    un vrai téléphone ne voit pas l'API du PC, il passe par un tunnel. Sans elle, l'app appelle l'API locale.
+  -->
+  <ItemGroup Condition="'$(SharedBookApiUrl)' != ''">
+    <AssemblyMetadata Include="SharedBookApiUrl" Value="$(SharedBookApiUrl)" />
+  </ItemGroup>
+
   <!-- « Se connecter avec Google » sur Android passe par le gestionnaire d'identifiants du téléphone. -->
   <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
     <PackageReference Include="Xamarin.AndroidX.Credentials" />

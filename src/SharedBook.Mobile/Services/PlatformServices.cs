@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.Json;
 using SharedBook.Mobile.Core.Navigation;
 using SharedBook.Mobile.Core.Session;
@@ -7,13 +8,29 @@ namespace SharedBook.Mobile.Services;
 /// <summary>
 /// L'adresse de l'API. En développement, elle tourne sur le PC, lancée par Aspire (http, port 5118).
 /// L'émulateur Android voit le PC à l'adresse spéciale 10.0.2.2 ; l'app Windows, sur le PC lui-même, à localhost.
+/// Un vrai téléphone ne voit pas le PC : on lui donne à la compilation l'adresse d'un tunnel vers l'API
+/// (<c>-p:SharedBookApiUrl=https://…</c>, voir le README).
 /// </summary>
 internal static class ApiAddress
 {
     public static Uri ForCurrentDevice() =>
-        DeviceInfo.Platform == DevicePlatform.Android
+        GivenAtBuild()
+        ?? (DeviceInfo.Platform == DevicePlatform.Android
             ? new Uri("http://10.0.2.2:5118/")
-            : new Uri("http://localhost:5118/");
+            : new Uri("http://localhost:5118/"));
+
+    /// <summary>L'adresse donnée à la compilation, rangée par le projet dans les métadonnées de l'assembly.</summary>
+    private static Uri? GivenAtBuild()
+    {
+        var value = typeof(ApiAddress).Assembly
+            .GetCustomAttributes<AssemblyMetadataAttribute>()
+            .FirstOrDefault(attribute => attribute.Key == "SharedBookApiUrl")?.Value;
+
+        // Une adresse de base doit finir par « / » : sinon, « auth/google » remplacerait son dernier segment.
+        return Uri.TryCreate(value?.TrimEnd('/') + "/", UriKind.Absolute, out var address) && address.Scheme == Uri.UriSchemeHttps
+            ? address
+            : null;
+    }
 }
 
 /// <summary>La navigation des view models, confiée au Shell de MAUI.</summary>
