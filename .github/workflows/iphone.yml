@@ -59,6 +59,8 @@ jobs:
           xcodebuild -version
 
       # Sans signature : c'est l'outil d'installation qui signera l'app, avec le compte Apple de la personne.
+      # Sans signature, pas de droits non plus (Platforms/iOS/Entitlements.plist, que MAUI prend de lui-même) :
+      # « Se connecter avec Apple » exige un profil de signature, que seul le programme Apple Developer fournit.
       # L'adresse de l'API passe par une variable d'environnement, jamais recopiée telle quelle dans le script.
       - name: Compiler l'app iPhone
         env:
@@ -69,6 +71,7 @@ jobs:
           --framework net11.0-ios
           -p:RuntimeIdentifier=ios-arm64
           -p:EnableCodeSigning=false
+          -p:CodesignEntitlements=
           -p:SharedBookApiUrl="$API_URL"
 
       # Un fichier .ipa n'est qu'une archive zip : l'app (le dossier .app) rangée dans un dossier Payload.
