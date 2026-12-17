@@ -21,7 +21,7 @@ public sealed class GetBookHandlerTests
         var details = await _handler.HandleAsync(new GetBookQuery(book.Id), Cancellation);
 
         Assert.Equal("L'Étranger", details.Title);
-        Assert.Equal(book.Isbn, details.Isbn);
+        Assert.Equal([Isbn.Parse("978-2-07-036002-4")], details.Isbns);
     }
 
     [Fact]

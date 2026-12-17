@@ -62,5 +62,5 @@ internal static class BookEndpoints
     }
 
     private static BookResponse ToResponse(BookDetails book) =>
-        new(book.Id.Value, book.Title, book.Authors, book.Isbn?.Value, book.Summary, book.CoverUrl?.ToString());
+        new(book.Id.Value, book.Title, book.Authors, [.. book.Isbns.Select(isbn => isbn.Value)], book.Summary, book.CoverUrl?.ToString());
 }

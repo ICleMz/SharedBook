@@ -54,6 +54,57 @@ public sealed class BookApiTests(SqlServerFixture database)
     }
 
     [Fact]
+    public async Task TwoEditionsOfTheSameWork_AreOneBook_WithTheSameReactions()
+    {
+        // Léa lit L'Étranger en poche, Manon en grand format : c'est le même livre pour SharedBook.
+        using var lea = await database.SignInAsNewUserAsync("Léa");
+        using var manon = await database.SignInAsNewUserAsync("Manon");
+        await database.MakeFriendsAsync(lea, manon);
+        var work = FakeCatalog.NewWorkKey();
+        var title = $"L'Étranger {Guid.NewGuid():N}";
+        var pocket = database.Catalog.PublishEditionOf(work, title, "Albert Camus");
+        var hardcover = database.Catalog.PublishEditionOf(work, $"{title} (grand format)", "Albert Camus");
+
+        var leasBook = await AddAsync(lea, pocket.Isbn.Value);
+        var manonsAnswer = await manon.Client.PostAsJsonAsync("/books", new AddBookRequest(hardcover.Isbn.Value), Cancellation);
+
+        Assert.Equal(HttpStatusCode.OK, manonsAnswer.StatusCode); // déjà dans SharedBook, sous une autre édition
+        var manonsBook = (await manonsAnswer.Content.ReadFromJsonAsync<BookResponse>(Cancellation))!;
+        Assert.Equal(leasBook.Id, manonsBook.Id);
+        Assert.Equal([pocket.Isbn.Value, hardcover.Isbn.Value], manonsBook.Isbns.Order());
+
+        // Et donc les mêmes réactions : Manon réagit au chapitre 1, Léa la découvre en le terminant.
+        foreach (var reader in new[] { lea, manon })
+        {
+            (await reader.Client.PostAsync($"/books/{leasBook.Id}/reading", null, Cancellation)).EnsureSuccessStatusCode();
+        }
+
+        (await manon.Client.PostAsJsonAsync(
+            $"/books/{leasBook.Id}/chapters/1/reactions",
+            new PostReactionRequest(new TextReactionContent("Aujourd'hui, maman est morte."), ReactionVisibility.Friends),
+            Cancellation)).EnsureSuccessStatusCode();
+        await lea.Client.PostAsJsonAsync($"/books/{leasBook.Id}/reading/finished-chapters", new { chapter = 1 }, Cancellation);
+
+        var reactions = await lea.Client.GetFromJsonAsync<List<ReactionResponse>>($"/books/{leasBook.Id}/chapters/1/reactions", Cancellation);
+        Assert.Equal("Manon", Assert.Single(reactions!).AuthorName);
+    }
+
+    [Fact]
+    public async Task Search_FlagsTheWork_EvenInAnotherEdition()
+    {
+        using var lea = await database.SignInAsNewUserAsync("Léa");
+        var work = FakeCatalog.NewWorkKey();
+        var title = $"Germinal {Guid.NewGuid():N}";
+        var book = await AddAsync(lea, database.Catalog.PublishEditionOf(work, title, "Émile Zola").Isbn.Value);
+        database.Catalog.PublishEditionOf(work, $"{title} (édition illustrée)", "Émile Zola");
+
+        var results = await SearchAsync(lea, title);
+
+        // Les deux éditions sont la même œuvre : une seule ligne, déjà dans SharedBook.
+        Assert.Equal(book.Id, Assert.Single(results).BookId);
+    }
+
+    [Fact]
     public async Task Search_FlagsBooksAlreadyInSharedBook()
     {
         using var lea = await database.SignInAsNewUserAsync("Léa");

@@ -89,7 +89,7 @@ Tout est en C#, de l'app au serveur : l'app et l'API partagent les mêmes objets
 | Voir les réactions d'un chapitre | `GetChapterReactionsHandler` |
 | Voir où j'en suis dans un livre | `GetReadingHandler` |
 | Chercher un livre dans les catalogues | `SearchCatalogHandler` |
-| Ajouter un livre par son ISBN | `AddBookHandler` |
+| Ajouter un livre par l'ISBN d'une édition (qui rejoint son œuvre si elle est déjà là) | `AddBookHandler` |
 | Voir la fiche d'un livre | `GetBookHandler` |
 
 ### Les routes de l'API
@@ -108,7 +108,7 @@ Toutes exigent un utilisateur connecté, sauf la connexion et les contrôles de 
 | `POST /friends/requests/{userId}/accept` | Accepter la demande de cette personne |
 | `DELETE /friends/{userId}` | Refuser sa demande, annuler la mienne, ou retirer cet ami |
 | `GET /books/search?q=…` | Chercher un livre dans les catalogues publics |
-| `POST /books` | Ajouter un livre par son ISBN : `{ "isbn": "978-2-07-036002-4" }` (201, ou 200 s'il était déjà là) |
+| `POST /books` | Ajouter un livre par l'ISBN d'une de ses éditions : `{ "isbn": "978-2-07-036002-4" }` (201, ou 200 si l'œuvre était déjà là, dans cette édition ou une autre) |
 | `GET /books/{bookId}` | La fiche d'un livre |
 | `POST /books/{bookId}/reading` | Commencer un livre (201) |
 | `GET /books/{bookId}/reading` | Où j'en suis dans ce livre |
@@ -132,8 +132,9 @@ Toutes exigent un utilisateur connecté, sauf la connexion et les contrôles de 
 | Sources | **Google Books** d'abord (meilleure couverture des livres français, des résumés), **Open Library** en secours (libre, sans clé, mais peu de résumés). Chaque source est un adaptateur derrière l'interface `IBookCatalog` ; en ajouter une, c'est ajouter une classe. |
 | Clé Google Books | Sans clé d'API, Google partage un petit quota entre tous les inconnus, presque toujours épuisé (nos essais ont reçu des erreurs 429). Sans clé configurée, Google Books n'est donc pas interrogé, et Open Library répond seul. |
 | Secours | Les catalogues sont interrogés dans l'ordre ; le premier qui trouve quelque chose l'emporte. Une panne (réseau, quota, délai de 10 secondes dépassé) fait passer au suivant. Si aucun ne répond : erreur 503, « réessayez plus tard ». |
-| Ajout d'un livre | Par son **ISBN** seulement : l'API va chercher elle-même le titre, les auteurs et le résumé dans le catalogue. Personne ne peut glisser un faux titre dans SharedBook, que tous les lecteurs partagent. Un ISBN déjà présent renvoie le livre existant : tous ses lecteurs se retrouvent sur le même livre, et donc sur les mêmes réactions. |
-| Recherche | Les résultats sans ISBN sont écartés (on ne pourrait pas les ajouter). Ceux qui sont déjà dans SharedBook sont signalés, avec leur identifiant. |
+| Un livre = une œuvre | Un livre de SharedBook est une **œuvre**, avec ses **éditions** (une par ISBN). Ce qui relie les éditions, c'est l'identifiant d'œuvre d'**Open Library** (« OL93842W » pour *Bel-Ami*) : ses résultats de recherche sont déjà des œuvres, et chaque édition y indique son œuvre. Google Books ne connaît pas les œuvres : quand il décrit une édition, on demande son œuvre à Open Library. Les données d'Open Library ne sont pas parfaites (une même œuvre y existe parfois deux fois) : le regroupement est bon, pas infaillible. |
+| Ajout d'un livre | Par l'**ISBN** d'une édition seulement : l'API va chercher elle-même le titre, les auteurs et le résumé dans le catalogue. Personne ne peut glisser un faux titre dans SharedBook, que tous les lecteurs partagent. Une édition déjà présente renvoie son livre ; une nouvelle édition d'une œuvre déjà présente **rejoint ce livre** (200) ; sinon, le livre est créé (201). Dans tous les cas, les lecteurs d'une même œuvre se retrouvent sur les mêmes réactions. Si aucun catalogue ne connaît l'œuvre, le livre est créé seul : il ne sera pas regroupé, mais reste lisible. |
+| Recherche | Les résultats sans ISBN sont écartés (on ne pourrait pas les ajouter), et une œuvre n'apparaît qu'une fois. Celles déjà dans SharedBook, dans n'importe quelle édition, sont signalées avec l'identifiant de leur livre. |
 
 ### La règle de visibilité
 
@@ -158,7 +159,8 @@ SQL Server, avec Entity Framework Core. Tout le mapping vit dans `SharedBook.Inf
 |---|---|
 | Identifiants typés | Stockés en `uniqueidentifier`, grâce à des convertisseurs déclarés une fois pour toutes (conventions du DbContext) |
 | Énumérations | Stockées en texte (`Friends` plutôt que `1`) : la base reste lisible, et réordonner les valeurs dans le code ne corrompt rien |
-| ISBN | `varchar(13)`, unique (les livres sans ISBN ne sont pas concernés) |
+| Éditions | Une table `BookEditions`, une ligne par ISBN (`varchar(13)`, clé primaire) : une édition n'appartient qu'à un livre. Pour EF Core, les éditions font partie du livre (`OwnsMany`) : elles sont chargées et enregistrées avec lui |
+| Œuvre | `WorkKey`, `varchar(20)`, unique parmi les livres dont l'œuvre est connue |
 | Auteurs d'un livre | Une colonne JSON (`["Albert Camus"]`), gérée nativement par EF Core |
 | Contenu d'une réaction | Une colonne JSON (`{"type":"emotion","emotion":"Shock"}`). EF Core ne sait pas répartir une hiérarchie d'objets valeur sur plusieurs colonnes ; le JSON garde le Domain intact, et SQL Server sait le lire si besoin (pour compter les émotions, par exemple) |
 | Relations | Des clés étrangères sans propriété de navigation (le Domain ne référence que des identifiants), en `Restrict` : rien n'est supprimé en cascade |

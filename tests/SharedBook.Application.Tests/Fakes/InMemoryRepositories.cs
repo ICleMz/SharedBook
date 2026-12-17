@@ -39,14 +39,25 @@ internal sealed class InMemoryBookRepository : IBookRepository
         Task.FromResult<IReadOnlyList<Book>>([.. Items.Where(book => ids.Contains(book.Id))]);
 
     public Task<Book?> FindByIsbnAsync(Isbn isbn, CancellationToken cancellationToken) =>
-        Task.FromResult(Items.SingleOrDefault(book => book.Isbn == isbn));
+        Task.FromResult(Items.SingleOrDefault(book => book.HasEdition(isbn)));
+
+    public Task<Book?> FindByWorkKeyAsync(WorkKey workKey, CancellationToken cancellationToken) =>
+        Task.FromResult(Items.SingleOrDefault(book => book.WorkKey == workKey));
 
     public Task<IReadOnlyDictionary<Isbn, BookId>> GetIdsByIsbnAsync(
         IReadOnlyCollection<Isbn> isbns,
         CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyDictionary<Isbn, BookId>>(Items
-            .Where(book => book.Isbn is not null && isbns.Contains(book.Isbn))
-            .ToDictionary(book => book.Isbn!, book => book.Id));
+            .SelectMany(book => book.Editions, (book, edition) => (edition.Isbn, book.Id))
+            .Where(edition => isbns.Contains(edition.Isbn))
+            .ToDictionary(edition => edition.Isbn, edition => edition.Id));
+
+    public Task<IReadOnlyDictionary<WorkKey, BookId>> GetIdsByWorkKeyAsync(
+        IReadOnlyCollection<WorkKey> workKeys,
+        CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<WorkKey, BookId>>(Items
+            .Where(book => book.WorkKey is not null && workKeys.Contains(book.WorkKey))
+            .ToDictionary(book => book.WorkKey!, book => book.Id));
 }
 
 internal sealed class InMemoryUserRepository : IUserRepository

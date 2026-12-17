@@ -2,13 +2,17 @@ using SharedBook.Domain.Books;
 
 namespace SharedBook.Application.Books;
 
-/// <summary>Un livre tel que le décrit un catalogue public. Il n'est pas forcément déjà dans SharedBook.</summary>
+/// <summary>
+/// Une édition telle que la décrit un catalogue public. Elle n'est pas forcément déjà dans SharedBook.
+/// <paramref name="WorkKey"/> désigne son œuvre, quand le catalogue la connaît (Open Library, oui ; Google Books, non).
+/// </summary>
 public sealed record CatalogBook(
     Isbn Isbn,
     string Title,
     IReadOnlyList<string> Authors,
     string? Summary,
-    Uri? CoverUrl);
+    Uri? CoverUrl,
+    WorkKey? WorkKey = null);
 
 /// <summary>
 /// Les catalogues publics de livres (Google Books, Open Library). L'Application ne sait pas lesquels sont interrogés,
@@ -22,6 +26,8 @@ public interface IBookCatalog
     /// </summary>
     Task<IReadOnlyList<CatalogBook>> SearchAsync(string text, CancellationToken cancellationToken);
 
-    /// <summary>Le livre qui porte cet ISBN, ou null si aucun catalogue ne le connaît.</summary>
+    /// <summary>
+    /// L'édition qui porte cet ISBN, avec son œuvre si un catalogue la connaît ; null si aucun catalogue ne connaît l'ISBN.
+    /// </summary>
     Task<CatalogBook?> FindByIsbnAsync(Isbn isbn, CancellationToken cancellationToken);
 }

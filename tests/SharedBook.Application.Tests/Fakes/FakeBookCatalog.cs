@@ -19,6 +19,14 @@ internal sealed class FakeBookCatalog : IBookCatalog
         return book;
     }
 
+    /// <summary>Une édition dont le catalogue connaît l'œuvre.</summary>
+    public CatalogBook AddEditionOf(string workKey, string isbn, string title, params string[] authors)
+    {
+        var book = new CatalogBook(Isbn.Parse(isbn), title, authors, Summary: $"Résumé de {title}", CoverUrl: null, WorkKey.Parse(workKey));
+        Books.Add(book);
+        return book;
+    }
+
     /// <summary>Renvoie tous les livres dont le titre contient le texte cherché.</summary>
     public Task<IReadOnlyList<CatalogBook>> SearchAsync(string text, CancellationToken cancellationToken)
     {

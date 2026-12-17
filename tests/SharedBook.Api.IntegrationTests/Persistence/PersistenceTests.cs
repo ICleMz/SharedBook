@@ -40,12 +40,15 @@ public sealed class PersistenceTests(SqlServerFixture database)
     [Fact]
     public async Task Book_RoundTrip()
     {
+        // La base est partagée entre les tests : l'œuvre doit être unique, on en tire une au hasard.
+        var workKey = WorkKey.Parse($"OL{Random.Shared.Next(1_000_000, 9_999_999)}W");
         var book = Book.Create(
             "L'Étranger",
             ["Albert Camus"],
             Isbn.Parse("978-2-07-036002-4"),
             "Meursault, un employé de bureau à Alger…",
-            new Uri("https://covers.example.com/etranger.jpg"));
+            new Uri("https://covers.example.com/etranger.jpg"),
+            workKey);
 
         await SaveAsync(book);
 
@@ -54,9 +57,29 @@ public sealed class PersistenceTests(SqlServerFixture database)
         string[] expectedAuthors = ["Albert Camus"];
         Assert.Equal("L'Étranger", reloaded.Title);
         Assert.Equal(expectedAuthors, reloaded.Authors);
-        Assert.Equal(book.Isbn, reloaded.Isbn);
+        Assert.Equal(book.Editions, reloaded.Editions);
+        Assert.Equal(workKey, reloaded.WorkKey);
         Assert.Equal(book.Summary, reloaded.Summary);
         Assert.Equal(book.CoverUrl, reloaded.CoverUrl);
+    }
+
+    [Fact]
+    public async Task Book_NewEditionOfASavedBook_IsSaved()
+    {
+        var book = Book.Create("Bel-Ami", ["Guy de Maupassant"]);
+        await SaveAsync(book);
+        var pocketEdition = Isbn.Parse("9782253004219");
+
+        await using (var dbContext = database.CreateDbContext())
+        {
+            var saved = await dbContext.Books.SingleAsync(b => b.Id == book.Id, CancellationToken);
+            saved.AddEdition(pocketEdition);
+            await dbContext.SaveChangesAsync(CancellationToken);
+        }
+
+        await using var check = database.CreateDbContext();
+        var reloaded = await check.Books.SingleAsync(b => b.Id == book.Id, CancellationToken);
+        Assert.Equal([new Edition(pocketEdition)], reloaded.Editions);
     }
 
     [Fact]

@@ -17,6 +17,7 @@ public sealed class OpenLibrarySourceTests
               "numFound": 2,
               "docs": [
                 {
+                  "key": "/works/OL1112210W",
                   "title": "Le petit prince",
                   "author_name": ["Antoine de Saint-Exupéry"],
                   "isbn": ["3933575036", "9781547205257", "pas-un-isbn"],
@@ -36,24 +37,44 @@ public sealed class OpenLibrarySourceTests
         Assert.Equal(["Antoine de Saint-Exupéry"], book.Authors);
         Assert.Equal(Isbn.Parse("9781547205257"), book.Isbn); // l'ISBN-13 est préféré
         Assert.Equal("https://covers.openlibrary.org/b/id/10708272-M.jpg", book.CoverUrl?.ToString());
+        Assert.Equal(WorkKey.Parse("OL1112210W"), book.WorkKey);
         Assert.Contains("q=le%20petit%20prince", Assert.Single(handler.Requests).Query, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public async Task FindByIsbn_TranslatesTheEdition()
-    {
-        const string response = """
-            {
-              "ISBN:9780156012195": {
-                "title": "The Little Prince",
-                "authors": [{ "url": "https://openlibrary.org/authors/OL31901A", "name": "Antoine de Saint-Exupéry" }],
-                "cover": { "small": "https://covers.openlibrary.org/b/id/7268667-S.jpg", "medium": "https://covers.openlibrary.org/b/id/7268667-M.jpg" }
-              }
-            }
-            """;
-        var isbn = Isbn.Parse("9780156012195");
+    // Deux vues réelles (abrégées) de la même édition. Dans « details », Open Library n'a pas toujours le nom des
+    // auteurs (il les range parfois sur l'œuvre) : c'est « data » qui les donne.
+    private const string LittlePrinceData = """
+        {
+          "ISBN:9780156012195": {
+            "title": "The Little Prince",
+            "authors": [{ "url": "https://openlibrary.org/authors/OL31901A", "name": "Antoine de Saint-Exupéry" }],
+            "cover": { "small": "https://covers.openlibrary.org/b/id/7268667-S.jpg", "medium": "https://covers.openlibrary.org/b/id/7268667-M.jpg" }
+          }
+        }
+        """;
 
-        var book = await new OpenLibrarySource(FakeHttpHandler.Json(response).CreateClient(OpenLibrarySource.BaseAddress))
+    private const string LittlePrinceDetails = """
+        {
+          "ISBN:9780156012195": {
+            "bib_key": "ISBN:9780156012195",
+            "details": {
+              "type": { "key": "/type/edition" },
+              "title": "The Little Prince",
+              "covers": [7268667],
+              "works": [{ "key": "/works/OL10263W" }],
+              "key": "/books/OL7826547M"
+            }
+          }
+        }
+        """;
+
+    [Fact]
+    public async Task FindByIsbn_TranslatesTheEdition_WithItsWork()
+    {
+        var isbn = Isbn.Parse("9780156012195");
+        var handler = FakeHttpHandler.JsonByAddress(("jscmd=data", LittlePrinceData), ("jscmd=details", LittlePrinceDetails));
+
+        var book = await new OpenLibrarySource(handler.CreateClient(OpenLibrarySource.BaseAddress))
             .FindByIsbnAsync(isbn, Cancellation);
 
         Assert.NotNull(book);
@@ -61,6 +82,21 @@ public sealed class OpenLibrarySourceTests
         Assert.Equal(["Antoine de Saint-Exupéry"], book.Authors);
         Assert.Equal(isbn, book.Isbn);
         Assert.Equal("https://covers.openlibrary.org/b/id/7268667-M.jpg", book.CoverUrl?.ToString());
+        Assert.Equal(WorkKey.Parse("OL10263W"), book.WorkKey);
+        Assert.Equal(2, handler.Requests.Count);
+    }
+
+    [Fact]
+    public async Task FindByIsbn_WorkUnavailable_TheEditionIsStillFound()
+    {
+        // La vue « details » ne répond pas : le livre reste ajoutable, sans son œuvre.
+        var handler = FakeHttpHandler.JsonByAddress(("jscmd=data", LittlePrinceData));
+
+        var book = await new OpenLibrarySource(handler.CreateClient(OpenLibrarySource.BaseAddress))
+            .FindByIsbnAsync(Isbn.Parse("9780156012195"), Cancellation);
+
+        Assert.Equal("The Little Prince", book?.Title);
+        Assert.Null(book?.WorkKey);
     }
 
     [Fact]

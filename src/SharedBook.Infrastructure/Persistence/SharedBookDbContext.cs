@@ -53,6 +53,7 @@ public sealed class SharedBookDbContext(DbContextOptions<SharedBookDbContext> op
         configurationBuilder.Properties<SessionId>().HaveConversion<SessionIdConverter>();
 
         configurationBuilder.Properties<Isbn>().HaveConversion<IsbnConverter>().HaveMaxLength(13).AreUnicode(false);
+        configurationBuilder.Properties<WorkKey>().HaveConversion<WorkKeyConverter>().HaveMaxLength(WorkKey.MaxLength).AreUnicode(false);
         configurationBuilder.Properties<FriendCode>().HaveConversion<FriendCodeConverter>()
             .HaveMaxLength(FriendCode.Length).AreFixedLength().AreUnicode(false);
 

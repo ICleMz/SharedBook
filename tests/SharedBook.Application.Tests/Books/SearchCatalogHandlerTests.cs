@@ -47,6 +47,30 @@ public sealed class SearchCatalogHandlerTests
         Assert.Single(await SearchAsync("étranger"));
     }
 
+    [Fact]
+    public async Task Handle_ShowsEachWorkOnce()
+    {
+        // Deux éditions de la même œuvre : une seule ligne dans les résultats, la première trouvée.
+        _catalog.AddEditionOf("OL1230613W", "978-2-07-036002-4", "L'Étranger", "Albert Camus");
+        _catalog.AddEditionOf("OL1230613W", "978-2-07-030602-2", "L'étranger (édition scolaire)", "Albert Camus");
+
+        var result = Assert.Single(await SearchAsync("étranger"));
+
+        Assert.Equal(Isbn.Parse("978-2-07-036002-4"), result.Book.Isbn);
+    }
+
+    [Fact]
+    public async Task Handle_FlagsTheWork_EvenInAnotherEdition()
+    {
+        // Léa a ajouté l'édition Folio ; la recherche trouve l'édition scolaire : c'est le même livre.
+        var existing = _books.Add(Book.Create("L'Étranger", ["Albert Camus"], Isbn.Parse("978-2-07-036002-4"), workKey: WorkKey.Parse("OL1230613W")));
+        _catalog.AddEditionOf("OL1230613W", "978-2-07-030602-2", "L'étranger (édition scolaire)", "Albert Camus");
+
+        var result = Assert.Single(await SearchAsync("étranger"));
+
+        Assert.Equal(existing.Id, result.ExistingBookId);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("   ")]

@@ -27,8 +27,36 @@ public sealed class AddBookHandlerTests
         Assert.Equal(book.Id, added.Book.Id);
         Assert.Equal("L'Étranger", book.Title);
         Assert.Equal(["Albert Camus"], book.Authors);
-        Assert.Equal(catalogBook.Isbn, book.Isbn);
+        Assert.Equal([new Edition(catalogBook.Isbn)], book.Editions);
         Assert.Equal(catalogBook.Summary, book.Summary);
+        Assert.Equal(1, _unitOfWork.SaveCount);
+    }
+
+    [Fact]
+    public async Task Handle_NewWork_RemembersItsWork()
+    {
+        _catalog.AddEditionOf("OL1230613W", "978-2-07-036002-4", "L'Étranger", "Albert Camus");
+
+        await AddAsync("9782070360024");
+
+        Assert.Equal(WorkKey.Parse("OL1230613W"), Assert.Single(_books.Items).WorkKey);
+    }
+
+    [Fact]
+    public async Task Handle_AnotherEditionOfAKnownWork_JoinsTheSameBook()
+    {
+        // Léa a ajouté L'Étranger en Folio ; Manon ajoute l'édition scolaire. C'est le même livre : mêmes réactions.
+        var folio = Book.Create("L'Étranger", ["Albert Camus"], Isbn.Parse("978-2-07-036002-4"), workKey: WorkKey.Parse("OL1230613W"));
+        _books.Add(folio);
+        _catalog.AddEditionOf("OL1230613W", "978-2-07-030602-2", "L'étranger (édition scolaire)", "Albert Camus");
+
+        var added = await AddAsync("9782070306022");
+
+        Assert.False(added.IsNew);
+        Assert.Equal(folio.Id, added.Book.Id);
+        Assert.Single(_books.Items);
+        Assert.Equal(2, folio.Editions.Count);
+        Assert.Equal("L'Étranger", added.Book.Title); // le titre reste celui du livre déjà là
         Assert.Equal(1, _unitOfWork.SaveCount);
     }
 

@@ -24,6 +24,7 @@ public sealed class CatalogContractTests
 
         Assert.NotEmpty(books);
         Assert.All(books, book => Assert.False(string.IsNullOrWhiteSpace(book.Title)));
+        Assert.All(books, book => Assert.NotNull(book.WorkKey)); // chaque résultat Open Library est une œuvre
     }
 
     [Fact(Explicit = true)]
@@ -34,6 +35,7 @@ public sealed class CatalogContractTests
         Assert.NotNull(book);
         Assert.Contains("Prince", book.Title, StringComparison.OrdinalIgnoreCase);
         Assert.NotEmpty(book.Authors);
+        Assert.NotNull(book.WorkKey); // l'œuvre de l'édition, qui regroupe ses lecteurs
     }
 
     [Fact(Explicit = true)]

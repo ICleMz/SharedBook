@@ -25,6 +25,17 @@ public sealed class FakeCatalog : IBookCatalog
         return book;
     }
 
+    /// <summary>Ajoute au catalogue une édition de cette œuvre, avec un ISBN que personne d'autre n'utilise.</summary>
+    public CatalogBook PublishEditionOf(WorkKey workKey, string title, string author)
+    {
+        var book = new CatalogBook(NewIsbn(), title, [author], Summary: $"Résumé de « {title} ».", CoverUrl: null, workKey);
+        _books[book.Isbn] = book;
+        return book;
+    }
+
+    /// <summary>Une œuvre inédite : les tests partagent la même base, où une œuvre n'existe qu'une fois.</summary>
+    public static WorkKey NewWorkKey() => WorkKey.Parse($"OL{RandomNumberGenerator.GetInt32(100_000_000, 999_999_999)}W");
+
     public Task<IReadOnlyList<CatalogBook>> SearchAsync(string text, CancellationToken cancellationToken)
     {
         if (text.Contains(OutageKeyword, StringComparison.OrdinalIgnoreCase))

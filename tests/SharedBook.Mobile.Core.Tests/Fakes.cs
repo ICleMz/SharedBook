@@ -119,7 +119,7 @@ internal sealed class FakeApiClient : IApiClient
 {
     public ReadingResponse Reading { get; set; } = new(Guid.NewGuid(), 7, 8, TestData.Now, null, ReadingMode.Landmarks);
 
-    public BookResponse Book { get; set; } = new(Guid.NewGuid(), "Les Misérables", ["Victor Hugo"], null, null, null);
+    public BookResponse Book { get; set; } = new(Guid.NewGuid(), "Les Misérables", ["Victor Hugo"], [], null, null);
 
     /// <summary>Ce que l'API renverrait pour « ce qui t'attend » : c'est elle qui filtre selon le mode.</summary>
     public List<UpcomingReactionResponse> Upcoming { get; } = [];

@@ -11,11 +11,20 @@ public interface IBookRepository
 
     Task<IReadOnlyList<Book>> ListAsync(IReadOnlyCollection<BookId> ids, CancellationToken cancellationToken);
 
+    /// <summary>Le livre dont une édition porte cet ISBN.</summary>
     Task<Book?> FindByIsbnAsync(Isbn isbn, CancellationToken cancellationToken);
 
-    /// <summary>Parmi ces ISBN, ceux des livres déjà dans SharedBook, avec leur identifiant.</summary>
+    /// <summary>Le livre de cette œuvre.</summary>
+    Task<Book?> FindByWorkKeyAsync(WorkKey workKey, CancellationToken cancellationToken);
+
+    /// <summary>Parmi ces ISBN, ceux des éditions déjà dans SharedBook, avec l'identifiant de leur livre.</summary>
     Task<IReadOnlyDictionary<Isbn, BookId>> GetIdsByIsbnAsync(
         IReadOnlyCollection<Isbn> isbns,
+        CancellationToken cancellationToken);
+
+    /// <summary>Parmi ces œuvres, celles déjà dans SharedBook, avec l'identifiant de leur livre.</summary>
+    Task<IReadOnlyDictionary<WorkKey, BookId>> GetIdsByWorkKeyAsync(
+        IReadOnlyCollection<WorkKey> workKeys,
         CancellationToken cancellationToken);
 
     void Add(Book book);

@@ -16,7 +16,7 @@ partial class SharedBookDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217084916_AddReadingModes";
+    public override string LastMigrationId => "20261217091447_AddBookEditions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -106,11 +106,6 @@ partial class SharedBookDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(2048)
                     .HasColumnType("nvarchar(2048)");
 
-                b.Property<string>("Isbn")
-                    .HasMaxLength(13)
-                    .IsUnicode(false)
-                    .HasColumnType("varchar(13)");
-
                 b.Property<string>("Summary")
                     .HasColumnType("nvarchar(max)");
 
@@ -119,11 +114,16 @@ partial class SharedBookDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(500)
                     .HasColumnType("nvarchar(500)");
 
+                b.Property<string>("WorkKey")
+                    .HasMaxLength(20)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(20)");
+
                 b.HasKey("Id");
 
-                b.HasIndex("Isbn")
+                b.HasIndex("WorkKey")
                     .IsUnique()
-                    .HasFilter("[Isbn] IS NOT NULL");
+                    .HasFilter("[WorkKey] IS NOT NULL");
 
                 b.ToTable("Books");
             });
@@ -285,6 +285,31 @@ partial class SharedBookDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("SharedBook.Domain.Books.Book", b =>
+            {
+                b.OwnsMany("SharedBook.Domain.Books.Edition", "Editions", b1 =>
+                    {
+                        b1.Property<string>("Isbn")
+                            .HasMaxLength(13)
+                            .IsUnicode(false)
+                            .HasColumnType("varchar(13)");
+
+                        b1.Property<Guid>("BookId")
+                            .HasColumnType("uniqueidentifier");
+
+                        b1.HasKey("Isbn");
+
+                        b1.HasIndex("BookId");
+
+                        b1.ToTable("BookEditions");
+
+                        b1.WithOwner()
+                            .HasForeignKey("BookId");
+                    });
+
+                b.Navigation("Editions");
             });
 
         modelBuilder.Entity("SharedBook.Domain.Friendships.Friendship", b =>

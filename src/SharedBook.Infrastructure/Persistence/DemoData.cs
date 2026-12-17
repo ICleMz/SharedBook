@@ -39,18 +39,23 @@ internal static class DemoData
                 user.Id, LoginProvider.Development, DevelopmentIdTokenValidator.SubjectFor(user.DisplayName), now));
         }
 
+        // Les vraies œuvres d'Open Library : un lecteur qui ajoute n'importe quelle édition de ces livres
+        // rejoint Léa, Manon et Chloé, et découvre leurs réactions.
         var miserables = Book.Create(
             "Les Misérables",
             ["Victor Hugo"],
-            summary: "Jean Valjean, ancien forçat, tente de se racheter dans une France du XIXe siècle traversée par la misère et les révoltes.");
+            summary: "Jean Valjean, ancien forçat, tente de se racheter dans une France du XIXe siècle traversée par la misère et les révoltes.",
+            workKey: WorkKey.Parse("OL1063588W"));
         var belAmi = Book.Create(
             "Bel-Ami",
             ["Guy de Maupassant"],
-            summary: "L'ascension sans scrupules de Georges Duroy dans le Paris de la presse et du pouvoir.");
+            summary: "L'ascension sans scrupules de Georges Duroy dans le Paris de la presse et du pouvoir.",
+            workKey: WorkKey.Parse("OL93842W"));
         var stranger = Book.Create(
             "L'Étranger",
             ["Albert Camus"],
-            summary: "Meursault, un employé de bureau à Alger, traverse les événements avec une indifférence qui finit par le perdre.");
+            summary: "Meursault, un employé de bureau à Alger, traverse les événements avec une indifférence qui finit par le perdre.",
+            workKey: WorkKey.Parse("OL1230613W"));
         dbContext.AddRange(miserables, belAmi, stranger);
 
         // Léa est amie avec Manon et Chloé, qui sont aussi amies entre elles. Hugo attend la réponse de Léa.

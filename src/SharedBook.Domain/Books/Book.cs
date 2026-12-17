@@ -3,19 +3,22 @@ using SharedBook.Domain.Common;
 namespace SharedBook.Domain.Books;
 
 /// <summary>
-/// Un livre du catalogue. Ses informations viennent d'une base publique (Google Books, Open Library)
-/// et sont enregistrées chez nous la première fois qu'un utilisateur l'ajoute.
+/// Un livre de SharedBook : une œuvre, pas une édition. <i>L'Étranger</i> en poche ou en grand format, c'est le même livre,
+/// et tous ses lecteurs partagent les mêmes réactions. Ses informations viennent d'une base publique
+/// (Google Books, Open Library) et sont enregistrées la première fois qu'un lecteur l'ajoute.
 /// </summary>
 public sealed class Book
 {
     public const int TitleMaxLength = 500;
 
-    private Book(BookId id, string title, IReadOnlyList<string> authors, Isbn? isbn, string? summary, Uri? coverUrl)
+    private readonly List<Edition> _editions = [];
+
+    private Book(BookId id, string title, IReadOnlyList<string> authors, WorkKey? workKey, string? summary, Uri? coverUrl)
     {
         Id = id;
         Title = title;
         Authors = authors;
-        Isbn = isbn;
+        WorkKey = workKey;
         Summary = summary;
         CoverUrl = coverUrl;
     }
@@ -27,8 +30,14 @@ public sealed class Book
     /// <summary>Les auteurs, éventuellement aucun si la base publique ne les connaît pas.</summary>
     public IReadOnlyList<string> Authors { get; }
 
-    /// <summary>L'ISBN, s'il est connu : certaines éditions n'en ont pas dans les bases publiques.</summary>
-    public Isbn? Isbn { get; }
+    /// <summary>
+    /// L'identifiant de l'œuvre dans les catalogues publics, s'il est connu. Une nouvelle édition qui porte le même
+    /// rejoint ce livre au lieu d'en créer un autre.
+    /// </summary>
+    public WorkKey? WorkKey { get; }
+
+    /// <summary>Les éditions ajoutées par les lecteurs, chacune avec son ISBN. Un livre peut n'en avoir aucune.</summary>
+    public IReadOnlyCollection<Edition> Editions => _editions.AsReadOnly();
 
     public string? Summary { get; }
 
@@ -39,7 +48,8 @@ public sealed class Book
         IEnumerable<string> authors,
         Isbn? isbn = null,
         string? summary = null,
-        Uri? coverUrl = null)
+        Uri? coverUrl = null,
+        WorkKey? workKey = null)
     {
         ArgumentNullException.ThrowIfNull(authors);
 
@@ -62,6 +72,25 @@ public sealed class Book
 
         var cleanSummary = string.IsNullOrWhiteSpace(summary) ? null : summary.Trim();
 
-        return new Book(BookId.New(), title.Trim(), cleanAuthors, isbn, cleanSummary, coverUrl);
+        var book = new Book(BookId.New(), title.Trim(), cleanAuthors, workKey, cleanSummary, coverUrl);
+        if (isbn is not null)
+        {
+            book.AddEdition(isbn);
+        }
+
+        return book;
+    }
+
+    public bool HasEdition(Isbn isbn) => _editions.Any(edition => edition.Isbn == isbn);
+
+    /// <summary>Une édition de plus pour ce livre. Ajouter deux fois la même ne change rien.</summary>
+    public void AddEdition(Isbn isbn)
+    {
+        ArgumentNullException.ThrowIfNull(isbn);
+
+        if (!HasEdition(isbn))
+        {
+            _editions.Add(new Edition(isbn));
+        }
     }
 }

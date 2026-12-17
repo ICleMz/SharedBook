@@ -42,6 +42,37 @@ public sealed class FallbackBookCatalogTests
     }
 
     [Fact]
+    public async Task EditionWithoutItsWork_TheNextSourceCompletesIt()
+    {
+        // Google Books décrit l'édition, mais ne connaît pas les œuvres : Open Library la complète.
+        var openLibrary = StubSource.Finding(Stranger with { Title = "L’étranger", WorkKey = WorkKey.Parse("OL1230613W") });
+
+        var book = await Catalog(StubSource.Finding(Stranger), openLibrary).FindByIsbnAsync(Stranger.Isbn, Cancellation);
+
+        Assert.Equal("L'Étranger", book?.Title);                     // les informations du premier
+        Assert.Equal(WorkKey.Parse("OL1230613W"), book?.WorkKey);    // l'œuvre du second
+    }
+
+    [Fact]
+    public async Task EditionWithItsWork_TheNextSourceIsNotAsked()
+    {
+        var openLibrary = StubSource.Finding(Stranger);
+
+        await Catalog(StubSource.Finding(Stranger with { WorkKey = WorkKey.Parse("OL1230613W") }), openLibrary)
+            .FindByIsbnAsync(Stranger.Isbn, Cancellation);
+
+        Assert.Equal(0, openLibrary.CallCount);
+    }
+
+    [Fact]
+    public async Task NobodyKnowsTheWork_TheEditionIsStillFound()
+    {
+        var book = await Catalog(StubSource.Finding(Stranger), StubSource.Failing()).FindByIsbnAsync(Stranger.Isbn, Cancellation);
+
+        Assert.Equal(Stranger, book);
+    }
+
+    [Fact]
     public async Task DisabledSource_IsNotAsked()
     {
         var google = StubSource.Finding(Stranger, isEnabled: false);
