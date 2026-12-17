@@ -4,7 +4,7 @@ using SharedBook.Contracts.Readings;
 
 namespace SharedBook.Mobile.Core.ViewModels;
 
-/// <summary>Une lecture telle que la montre l'écran « Mes lectures ».</summary>
+/// <summary>Une lecture telle que la montre l'écran « Mes lectures ». <see cref="RatingStars"/> : ma note, si j'en ai donné une.</summary>
 public sealed record ReadingCard(
     Guid BookId,
     string Title,
@@ -12,9 +12,12 @@ public sealed record ReadingCard(
     string Progress,
     string? FriendsReading,
     bool IsFinished,
-    string CoverColor)
+    string CoverColor,
+    string? RatingStars = null)
 {
     public bool HasFriendsReading => FriendsReading is not null;
+
+    public bool HasRating => RatingStars is not null;
 
     public static ReadingCard From(MyReadingResponse reading) =>
         new(
@@ -24,7 +27,8 @@ public sealed record ReadingCard(
             reading.FinishedAt is null ? $"Chapitre {reading.CurrentChapter} en cours" : "Terminé",
             DescribeFriendsReading(reading.FriendsReading),
             reading.FinishedAt is not null,
-            Covers.ColorFor(reading.Title));
+            Covers.ColorFor(reading.Title),
+            reading.Rating is { } stars ? Ratings.Stars(stars) : null);
 
     /// <summary>« Manon le lit aussi », « Manon et Chloé le lisent aussi »…</summary>
     public static string? DescribeFriendsReading(IReadOnlyList<string> names) => names.Count switch

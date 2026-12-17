@@ -26,6 +26,19 @@ public sealed partial class BookViewModel(IApiClient api, INavigator navigator, 
 
     public IReadOnlyList<ReadingModeOption> ModeOptions { get; } = ReadingModes.CreateOptions(ReadingMode.Landmarks);
 
+    /// <summary>Les cinq étoiles pour noter le livre, une fois terminé.</summary>
+    public IReadOnlyList<StarOption> StarOptions { get; } = Ratings.CreateOptions();
+
+    /// <summary>Les notes de mes amis : ce sont les seules qu'on voit une à une.</summary>
+    public ObservableCollection<FriendRatingItem> FriendRatings { get; } = [];
+
+    /// <summary>La moyenne publique, en mots : « 4,3 ★ · 37 notes ».</summary>
+    [ObservableProperty]
+    public partial string? AverageText { get; set; }
+
+    [ObservableProperty]
+    public partial string RatingPrompt { get; set; } = "Ta note ?";
+
     [ObservableProperty]
     public partial string Title { get; set; } = string.Empty;
 
@@ -100,9 +113,20 @@ public sealed partial class BookViewModel(IApiClient api, INavigator navigator, 
         IsFinished = reading.FinishedAt is not null;
         StatusText = IsFinished ? "Tu as terminé ce livre" : $"Tu lis le chapitre {reading.CurrentChapter}";
         ApplyMode(reading.Mode);
+        ShowMyRating(reading.Rating);
 
         await LoadLastChapterAsync(reading.LastFinishedChapter);
         await LoadUpcomingAsync();
+        await LoadRatingsAsync();
+    });
+
+    /// <summary>Noter le livre (ou changer sa note) : possible une fois le livre terminé.</summary>
+    [RelayCommand]
+    private Task RateAsync(StarOption option) => RunAsync(async () =>
+    {
+        await api.RateBookAsync(_bookId, option.Value, CancellationToken.None);
+        ShowMyRating(option.Value);
+        await LoadRatingsAsync();
     });
 
     /// <summary>Une longue session : le lecteur indique jusqu'où il a lu.</summary>
@@ -167,6 +191,24 @@ public sealed partial class BookViewModel(IApiClient api, INavigator navigator, 
     {
         await RunAsync(() => api.FinishBookAsync(_bookId, CancellationToken.None));
         await LoadAsync();
+    }
+
+    private void ShowMyRating(int? stars)
+    {
+        Ratings.Fill(StarOptions, stars);
+        RatingPrompt = stars is null ? "Ta note ?" : "Ta note";
+    }
+
+    private async Task LoadRatingsAsync()
+    {
+        var ratings = await api.GetBookRatingsAsync(_bookId, CancellationToken.None);
+
+        AverageText = Ratings.DescribeAverage(ratings.Count, ratings.Average) ?? "Pas encore de note.";
+        FriendRatings.Clear();
+        foreach (var friend in ratings.Friends)
+        {
+            FriendRatings.Add(new FriendRatingItem(friend.Name, Ratings.Stars(friend.Stars)));
+        }
     }
 
     private void ApplyMode(ReadingMode mode)

@@ -42,6 +42,46 @@
                 </VerticalStackLayout>
             </Border>
 
+            <!-- Les notes : la mienne une fois le livre terminé, la moyenne publique (anonyme), celles de mes amis. -->
+            <VerticalStackLayout Spacing="10">
+                <Label Text="Les notes" Style="{StaticResource SectionHeader}" />
+                <Border Style="{StaticResource Card}" Padding="16" IsVisible="{Binding IsFinished}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                        <Label Text="{Binding RatingPrompt}" Style="{StaticResource Strong}" VerticalOptions="Center" />
+                        <HorizontalStackLayout Grid.Column="1" BindableLayout.ItemsSource="{Binding StarOptions}" HorizontalOptions="End">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:StarOption">
+                                    <Button Text="★" FontSize="30" Padding="0" WidthRequest="44" HeightRequest="48"
+                                            BackgroundColor="Transparent" TextColor="{StaticResource Line}"
+                                            SemanticProperties.Description="{Binding Value, StringFormat='{0} étoiles'}"
+                                            Command="{Binding RateCommand, Source={RelativeSource AncestorType={x:Type vm:BookViewModel}}, x:DataType=vm:BookViewModel}"
+                                            CommandParameter="{Binding .}">
+                                        <Button.Triggers>
+                                            <DataTrigger TargetType="Button" Binding="{Binding IsFilled}" Value="True">
+                                                <Setter Property="TextColor" Value="{StaticResource Coral}" />
+                                            </DataTrigger>
+                                        </Button.Triggers>
+                                    </Button>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </HorizontalStackLayout>
+                    </Grid>
+                </Border>
+                <Label Text="Tu pourras noter ce livre une fois terminé." Style="{StaticResource MutedLabel}" FontSize="14"
+                       IsVisible="{Binding IsFinished, Converter={StaticResource IsFalse}}" />
+                <Label Text="{Binding AverageText}" Style="{StaticResource Strong}" FontSize="15" />
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding FriendRatings}" Spacing="6">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FriendRatingItem">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Label Text="{Binding Name}" Style="{StaticResource MutedLabel}" FontSize="14" />
+                                <Label Grid.Column="1" Text="{Binding Stars}" TextColor="{StaticResource Coral}" FontSize="15" />
+                            </Grid>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+
             <!-- Ce qui m'attend plus loin, selon le mode choisi pour ce livre. -->
             <VerticalStackLayout Spacing="12" IsVisible="{Binding IsFinished, Converter={StaticResource IsFalse}}">
                 <Label Text="Ce qui t'attend" Style="{StaticResource SectionHeader}" />

@@ -33,7 +33,9 @@ internal static class BookEndpoints
                 result.Book.Authors,
                 result.Book.Summary,
                 result.Book.CoverUrl?.ToString(),
-                result.ExistingBookId?.Value))
+                result.ExistingBookId?.Value,
+                result.Ratings.Count,
+                result.Ratings.Average))
             .ToList());
     }
 

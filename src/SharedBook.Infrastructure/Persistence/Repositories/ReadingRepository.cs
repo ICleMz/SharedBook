@@ -24,5 +24,27 @@ internal sealed class ReadingRepository(SharedBookDbContext dbContext) : IReadin
             .Where(reading => readerIds.Contains(reading.UserId) && bookIds.Contains(reading.BookId))
             .ToListAsync(cancellationToken);
 
+    /// <summary>
+    /// Le calcul se fait dans la base (un GROUP BY) : seuls le nombre de notes et leur somme reviennent,
+    /// pas les lectures. La règle d'affichage (à partir de 3 notes, une décimale) reste dans le Domain.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<BookId, RatingSummary>> GetRatingSummariesAsync(
+        IReadOnlyCollection<BookId> bookIds,
+        CancellationToken cancellationToken)
+    {
+        if (bookIds.Count == 0)
+        {
+            return new Dictionary<BookId, RatingSummary>();
+        }
+
+        var totals = await dbContext.Readings
+            .Where(reading => bookIds.Contains(reading.BookId) && reading.Rating != null)
+            .GroupBy(reading => reading.BookId)
+            .Select(group => new { BookId = group.Key, Count = group.Count(), Total = group.Sum(reading => reading.Rating!.Stars) })
+            .ToListAsync(cancellationToken);
+
+        return totals.ToDictionary(total => total.BookId, total => RatingSummary.From(total.Count, total.Total));
+    }
+
     public void Add(Reading reading) => dbContext.Readings.Add(reading);
 }

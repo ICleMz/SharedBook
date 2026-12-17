@@ -14,7 +14,8 @@ public sealed record ReadingProgress(
     int CurrentChapter,
     DateTimeOffset StartedAt,
     DateTimeOffset? FinishedAt,
-    ReadingMode Mode);
+    ReadingMode Mode,
+    Rating? Rating);
 
 public sealed class GetReadingHandler(IReadingRepository readings)
 {
@@ -28,6 +29,7 @@ public sealed class GetReadingHandler(IReadingRepository readings)
             reading.CurrentChapter,
             reading.StartedAt,
             reading.FinishedAt,
-            reading.Mode);
+            reading.Mode,
+            reading.Rating);
     }
 }

@@ -187,14 +187,40 @@ internal sealed class FakeApiClient : IApiClient
 
     public Task<IReadOnlyList<MyReadingResponse>> GetMyReadingsAsync(CancellationToken cancellationToken) => throw new NotImplementedException();
 
-    public Task StartReadingAsync(Guid bookId, CancellationToken cancellationToken) => throw new NotImplementedException();
+    public List<(Guid BookId, bool AlreadyRead)> StartedReadings { get; } = [];
+
+    public Task StartReadingAsync(Guid bookId, bool alreadyRead, CancellationToken cancellationToken)
+    {
+        StartedReadings.Add((bookId, alreadyRead));
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Ce que l'API renverrait pour les notes du livre.</summary>
+    public BookRatingsResponse BookRatings { get; set; } = new(0, null, null, []);
+
+    public List<int> GivenRatings { get; } = [];
+
+    public Task RateBookAsync(Guid bookId, int stars, CancellationToken cancellationToken)
+    {
+        GivenRatings.Add(stars);
+        return Task.CompletedTask;
+    }
+
+    public Task<BookRatingsResponse> GetBookRatingsAsync(Guid bookId, CancellationToken cancellationToken) =>
+        Task.FromResult(BookRatings);
 
     public Task FinishBookAsync(Guid bookId, CancellationToken cancellationToken) => throw new NotImplementedException();
 
     public Task<IReadOnlyList<CatalogBookResponse>> SearchBooksAsync(string text, CancellationToken cancellationToken) =>
         throw new NotImplementedException();
 
-    public Task<BookResponse> AddBookAsync(string isbn, CancellationToken cancellationToken) => throw new NotImplementedException();
+    public List<string> AddedIsbns { get; } = [];
+
+    public Task<BookResponse> AddBookAsync(string isbn, CancellationToken cancellationToken)
+    {
+        AddedIsbns.Add(isbn);
+        return Task.FromResult(Book with { Isbns = [isbn] });
+    }
 
     public Task<FriendsResponse> GetFriendsAsync(CancellationToken cancellationToken) => throw new NotImplementedException();
 

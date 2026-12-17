@@ -58,6 +58,7 @@
                             <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
                                 <Label Text="{Binding Title}" Style="{StaticResource Strong}" />
                                 <Label Text="{Binding Authors}" Style="{StaticResource MutedLabel}" FontSize="13" />
+                                <Label Text="{Binding RatingStars}" IsVisible="{Binding HasRating}" TextColor="{StaticResource Coral}" FontSize="14" />
                             </VerticalStackLayout>
                         </Grid>
                     </DataTemplate>

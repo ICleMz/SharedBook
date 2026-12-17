@@ -72,7 +72,17 @@ internal static class DemoData
         leasBelAmi.FinishChapter(2);
         var leasStranger = Reading.Start(lea.Id, stranger.Id, now.AddMonths(-2));
         leasStranger.FinishBook(now.AddMonths(-1));
+        leasStranger.Rate(Rating.Of(4));
         dbContext.AddRange(leasMiserables, leasBelAmi, leasStranger);
+
+        // L'Étranger, Manon et Chloé l'avaient lu avant SharedBook. Avec la note de Léa, cela fait trois notes :
+        // assez pour afficher la moyenne (4,0).
+        foreach (var (reader, stars) in new[] { (manon, 5), (chloe, 3) })
+        {
+            var alreadyRead = Reading.AlreadyRead(reader.Id, stranger.Id, now.AddMonths(-3));
+            alreadyRead.Rate(Rating.Of(stars));
+            dbContext.Add(alreadyRead);
+        }
 
         // Manon a lu les Misérables il y a neuf mois, en réagissant au fil des chapitres.
         var manonsStart = now.AddMonths(-9);
@@ -98,6 +108,7 @@ internal static class DemoData
             (8, new TextContent("Ce chapitre m'a brisé le cœur.")),
             (10, new EmotionContent(Emotion.Laugh))));
         chloesReading.FinishBook(now.AddDays(-14));
+        chloesReading.Rate(Rating.Of(5));
         dbContext.Add(chloesReading);
 
         await dbContext.SaveChangesAsync(cancellationToken);

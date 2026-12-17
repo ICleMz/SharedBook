@@ -21,15 +21,17 @@ public enum ReadingMode
 /// <param name="CurrentChapter">Le chapitre en cours de lecture.</param>
 /// <param name="FinishedAt">La date de fin du livre, ou null s'il est en cours.</param>
 /// <param name="Mode">Ce qu'il voit, à l'avance, des réactions placées plus loin.</param>
+/// <param name="Rating">Sa note (de 1 à 5), une fois le livre terminé et noté.</param>
 public sealed record ReadingResponse(
     Guid BookId,
     int LastFinishedChapter,
     int CurrentChapter,
     DateTimeOffset StartedAt,
     DateTimeOffset? FinishedAt,
-    ReadingMode Mode);
+    ReadingMode Mode,
+    int? Rating = null);
 
-/// <summary>Une de mes lectures, avec le livre, ma progression, et les amis qui lisent le même livre.</summary>
+/// <summary>Une de mes lectures, avec le livre, ma progression, les amis qui lisent le même livre, et ma note.</summary>
 public sealed record MyReadingResponse(
     Guid BookId,
     string Title,
@@ -39,7 +41,22 @@ public sealed record MyReadingResponse(
     int CurrentChapter,
     DateTimeOffset StartedAt,
     DateTimeOffset? FinishedAt,
-    IReadOnlyList<string> FriendsReading);
+    IReadOnlyList<string> FriendsReading,
+    int? Rating = null);
+
+/// <summary>Commencer un livre, ou l'ajouter comme déjà lu (il est alors terminé tout de suite, et peut être noté).</summary>
+public sealed record StartReadingRequest(bool AlreadyRead = false);
+
+/// <summary>Noter un livre terminé, de 1 à 5 étoiles (ou changer sa note).</summary>
+public sealed record RateBookRequest(int Stars);
+
+/// <summary>
+/// Les notes d'un livre : la moyenne publique et anonyme (null tant qu'il y a moins de 3 notes), ma note,
+/// et celles de mes amis. Les notes des autres lecteurs ne sont jamais données une à une.
+/// </summary>
+public sealed record BookRatingsResponse(int Count, double? Average, int? Mine, IReadOnlyList<FriendRatingResponse> Friends);
+
+public sealed record FriendRatingResponse(string Name, int Stars);
 
 /// <summary>Le lecteur vient de terminer ce chapitre (il peut en avoir terminé plusieurs d'un coup).</summary>
 public sealed record FinishChapterRequest(int Chapter);

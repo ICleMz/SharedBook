@@ -10,13 +10,15 @@ namespace SharedBook.Application.Readings;
 public sealed record GetMyReadingsQuery(UserId ReaderId);
 
 /// <param name="FriendsReading">Les amis qui lisent (ou ont lu) le même livre : on n'est pas seul dans ce livre.</param>
+/// <param name="Rating">Ma note, si j'ai terminé et noté le livre.</param>
 public sealed record MyReading(
     BookDetails Book,
     int LastFinishedChapter,
     int CurrentChapter,
     DateTimeOffset StartedAt,
     DateTimeOffset? FinishedAt,
-    IReadOnlyList<string> FriendsReading);
+    IReadOnlyList<string> FriendsReading,
+    Domain.Readings.Rating? Rating);
 
 public sealed class GetMyReadingsHandler(
     IReadingRepository readings,
@@ -59,7 +61,8 @@ public sealed class GetMyReadingsHandler(
                             .Where(friendReading => friendReading.BookId == reading.BookId)
                             .Select(friendReading => friendNames[friendReading.UserId])
                             .Order(StringComparer.CurrentCulture),
-                    ])),
+                    ],
+                    reading.Rating)),
         ];
     }
 }

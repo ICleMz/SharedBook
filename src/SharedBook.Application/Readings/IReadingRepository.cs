@@ -20,6 +20,14 @@ public interface IReadingRepository
         IReadOnlyCollection<BookId> bookIds,
         CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Les notes de ces livres, résumées : combien, et leur moyenne quand il y en a assez.
+    /// Un livre sans aucune note n'apparaît pas dans le dictionnaire.
+    /// </summary>
+    Task<IReadOnlyDictionary<BookId, RatingSummary>> GetRatingSummariesAsync(
+        IReadOnlyCollection<BookId> bookIds,
+        CancellationToken cancellationToken);
+
     void Add(Reading reading);
 }
 
@@ -33,4 +41,11 @@ internal static class ReadingRepositoryExtensions
         CancellationToken cancellationToken) =>
         await readings.FindAsync(readerId, bookId, cancellationToken)
         ?? throw new NotFoundException("Ce livre n'a pas encore été commencé.");
+
+    /// <summary>Le résumé des notes d'un seul livre.</summary>
+    public static async Task<RatingSummary> GetRatingSummaryAsync(
+        this IReadingRepository readings,
+        BookId bookId,
+        CancellationToken cancellationToken) =>
+        (await readings.GetRatingSummariesAsync([bookId], cancellationToken)).GetValueOrDefault(bookId, RatingSummary.None);
 }

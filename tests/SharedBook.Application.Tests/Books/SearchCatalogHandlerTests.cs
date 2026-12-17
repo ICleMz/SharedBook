@@ -1,6 +1,8 @@
 using SharedBook.Application.Books;
 using SharedBook.Application.Tests.Fakes;
 using SharedBook.Domain.Books;
+using SharedBook.Domain.Readings;
+using SharedBook.Domain.Users;
 using static SharedBook.Application.Tests.TestData;
 
 namespace SharedBook.Application.Tests.Books;
@@ -9,9 +11,27 @@ public sealed class SearchCatalogHandlerTests
 {
     private readonly FakeBookCatalog _catalog = new();
     private readonly InMemoryBookRepository _books = new();
+    private readonly InMemoryReadingRepository _readings = new();
     private readonly SearchCatalogHandler _handler;
 
-    public SearchCatalogHandlerTests() => _handler = new SearchCatalogHandler(_catalog, _books);
+    public SearchCatalogHandlerTests() => _handler = new SearchCatalogHandler(_catalog, _books, _readings);
+
+    [Fact]
+    public async Task Handle_GivesTheRatingsOfBooksAlreadyInSharedBook()
+    {
+        var catalogBook = _catalog.Add("978-2-07-036002-4", "L'Étranger", "Albert Camus");
+        var existing = _books.Add(Book.Create("L'Étranger", ["Albert Camus"], catalogBook.Isbn));
+        foreach (var stars in new[] { 5, 4, 4 })
+        {
+            var reading = Reading.AlreadyRead(UserId.New(), existing.Id, Now);
+            reading.Rate(Rating.Of(stars));
+            _readings.Add(reading);
+        }
+
+        var result = Assert.Single(await SearchAsync("étranger"));
+
+        Assert.Equal(new RatingSummary(3, 4.3), result.Ratings);
+    }
 
     [Fact]
     public async Task Handle_ReturnsWhatTheCatalogFinds()

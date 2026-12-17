@@ -104,6 +104,14 @@ internal sealed class InMemoryReadingRepository : IReadingRepository
         Task.FromResult<IReadOnlyList<Reading>>(
             [.. Items.Where(reading => readerIds.Contains(reading.UserId) && bookIds.Contains(reading.BookId))]);
 
+    public Task<IReadOnlyDictionary<BookId, RatingSummary>> GetRatingSummariesAsync(
+        IReadOnlyCollection<BookId> bookIds,
+        CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<BookId, RatingSummary>>(Items
+            .Where(reading => bookIds.Contains(reading.BookId) && reading.Rating is not null)
+            .GroupBy(reading => reading.BookId)
+            .ToDictionary(group => group.Key, group => RatingSummary.From([.. group.Select(reading => reading.Rating!)])));
+
     public void Add(Reading reading) => Items.Add(reading);
 }
 

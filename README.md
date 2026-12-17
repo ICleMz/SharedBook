@@ -82,6 +82,7 @@ L'émulateur joint l'API de la machine à l'adresse `http://10.0.2.2:5118`. C'es
 - **Léa** en est au chapitre 8 des *Misérables* et au chapitre 3 de *Bel-Ami* ; elle a fini *L'Étranger*. Elle est amie avec Manon et Chloé.
 - **Manon** et **Chloé** ont lu *Les Misérables* avant elle et ont réagi en chemin. En terminant le chapitre 8, Léa découvre leurs réactions.
 - **Hugo** a envoyé une demande d'ami à Léa, qu'elle peut accepter.
+- *L'Étranger* a été noté par Léa, Manon et Chloé : trois notes, assez pour afficher sa moyenne (4,0).
 
 Pour repartir de zéro, supprimer le volume Docker de SQL Server créé par Aspire : les données de démo sont recréées au lancement suivant.
 

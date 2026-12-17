@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SharedBook.Application.Reactions;
 using SharedBook.Domain.Accounts;
+using SharedBook.Domain.Readings;
 using SharedBook.Infrastructure.Persistence;
 using SharedBook.Infrastructure.Persistence.Repositories;
 
@@ -49,6 +50,11 @@ public sealed class DemoDataTests(SqlServerFixture database)
             string[] expectedAuthors = ["Chloé", "Manon"];
             Assert.Equal(expectedAuthors, chapter7.Select(reaction => reaction.AuthorName).Order());
             Assert.Empty(chapter8); // le chapitre 8 n'est pas fini : le moment magique l'attend
+
+            // L'Étranger a trois notes : assez pour afficher sa moyenne.
+            var stranger = await dbContext.Books.SingleAsync(book => book.Title == "L'Étranger", Cancellation);
+            var ratings = await new ReadingRepository(dbContext).GetRatingSummariesAsync([stranger.Id], Cancellation);
+            Assert.Equal(new RatingSummary(3, 4.0), ratings[stranger.Id]);
 
             await dbContext.Database.EnsureDeletedAsync(Cancellation);
         }

@@ -22,6 +22,11 @@ internal sealed class ReadingConfiguration : IEntityTypeConfiguration<Reading>
         builder.Property(reading => reading.FinishedAt);
         builder.Property(reading => reading.Mode);
 
+        // La note est un objet valeur facultatif, rangé dans une seule colonne « Rating » (de 1 à 5, null sans note).
+        // Un type complexe plutôt qu'un convertisseur : la base peut ainsi calculer les moyennes elle-même.
+        builder.ComplexProperty(reading => reading.Rating, rating =>
+            rating.Property(value => value.Stars).HasColumnName("Rating"));
+
         // Une seule lecture par utilisateur et par livre (la relecture est une question ouverte).
         builder.HasIndex(reading => new { reading.UserId, reading.BookId }).IsUnique();
 

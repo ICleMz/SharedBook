@@ -23,8 +23,10 @@ internal static class ReadingEndpoints
         reading.MapPost("/finish", FinishBookAsync);
         reading.MapPut("/mode", ChangeModeAsync);
         reading.MapGet("/upcoming-reactions", ListUpcomingReactionsAsync);
+        reading.MapPut("/rating", RateAsync);
 
         app.MapGet("/readings", ListMineAsync).WithTags("Lectures");
+        app.MapGet("/books/{bookId:guid}/ratings", GetRatingsAsync).WithTags("Notes");
 
         return app;
     }
@@ -47,18 +49,51 @@ internal static class ReadingEndpoints
                 reading.CurrentChapter,
                 reading.StartedAt,
                 reading.FinishedAt,
-                reading.FriendsReading))
+                reading.FriendsReading,
+                reading.Rating?.Stars))
             .ToList());
     }
 
+    /// <summary>Commencer un livre. Avec <c>{ "alreadyRead": true }</c>, il est ajouté comme déjà lu. Sans corps : commencé.</summary>
     private static async Task<Created> StartAsync(
         Guid bookId,
+        StartReadingRequest? request,
         ClaimsPrincipal user,
         StartReadingHandler handler,
         CancellationToken cancellationToken)
     {
-        await handler.HandleAsync(new StartReadingCommand(user.GetUserId(), new BookId(bookId)), cancellationToken);
+        await handler.HandleAsync(
+            new StartReadingCommand(user.GetUserId(), new BookId(bookId), request?.AlreadyRead ?? false),
+            cancellationToken);
         return TypedResults.Created($"/books/{bookId}/reading");
+    }
+
+    /// <summary>Noter un livre terminé (ou changer sa note) : 400 si le livre n'est pas terminé ou la note hors de 1 à 5.</summary>
+    private static async Task<NoContent> RateAsync(
+        Guid bookId,
+        RateBookRequest request,
+        ClaimsPrincipal user,
+        RateBookHandler handler,
+        CancellationToken cancellationToken)
+    {
+        await handler.HandleAsync(new RateBookCommand(user.GetUserId(), new BookId(bookId), request.Stars), cancellationToken);
+        return TypedResults.NoContent();
+    }
+
+    /// <summary>La moyenne publique et anonyme, ma note, et celles de mes amis.</summary>
+    private static async Task<Ok<BookRatingsResponse>> GetRatingsAsync(
+        Guid bookId,
+        ClaimsPrincipal user,
+        GetBookRatingsHandler handler,
+        CancellationToken cancellationToken)
+    {
+        var ratings = await handler.HandleAsync(new GetBookRatingsQuery(user.GetUserId(), new BookId(bookId)), cancellationToken);
+
+        return TypedResults.Ok(new BookRatingsResponse(
+            ratings.Summary.Count,
+            ratings.Summary.Average,
+            ratings.Mine?.Stars,
+            [.. ratings.Friends.Select(friend => new FriendRatingResponse(friend.Name, friend.Rating.Stars))]));
     }
 
     private static async Task<Ok<ReadingResponse>> GetAsync(
@@ -75,7 +110,8 @@ internal static class ReadingEndpoints
             progress.CurrentChapter,
             progress.StartedAt,
             progress.FinishedAt,
-            progress.Mode.ToContract()));
+            progress.Mode.ToContract(),
+            progress.Rating?.Stars));
     }
 
     private static async Task<NoContent> ChangeModeAsync(

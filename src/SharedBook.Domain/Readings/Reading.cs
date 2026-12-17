@@ -40,12 +40,39 @@ public sealed class Reading
     /// <summary>Ce que le lecteur accepte de voir, à l'avance, des réactions placées plus loin que lui.</summary>
     public ReadingMode Mode { get; private set; }
 
+    /// <summary>Sa note, une fois le livre terminé ; null tant qu'il ne l'a pas noté.</summary>
+    public Rating? Rating { get; private set; }
+
     // La date est passée en paramètre plutôt que lue dans l'horloge :
     // les tests peuvent ainsi fixer le temps et rester reproductibles.
     public static Reading Start(UserId userId, BookId bookId, DateTimeOffset now, ReadingMode mode = ReadingMode.Landmarks)
     {
         EnsureDefined(mode);
         return new Reading(ReadingId.New(), userId, bookId, now) { Mode = mode };
+    }
+
+    /// <summary>
+    /// Un livre lu avant d'utiliser SharedBook : la lecture est terminée dès son ajout, il peut le noter tout de suite,
+    /// et toutes les réactions de ses amis lui sont ouvertes.
+    /// </summary>
+    public static Reading AlreadyRead(UserId userId, BookId bookId, DateTimeOffset now, ReadingMode mode = ReadingMode.Landmarks)
+    {
+        var reading = Start(userId, bookId, now, mode);
+        reading.FinishBook(now);
+        return reading;
+    }
+
+    /// <summary>Note le livre, ou change sa note. On ne note qu'un livre terminé : une note au chapitre 3 ne veut rien dire.</summary>
+    public void Rate(Rating rating)
+    {
+        ArgumentNullException.ThrowIfNull(rating);
+
+        if (!IsFinished)
+        {
+            throw new DomainException("On note un livre une fois qu'on l'a terminé.");
+        }
+
+        Rating = rating;
     }
 
     /// <summary>

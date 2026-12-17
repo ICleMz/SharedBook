@@ -7,8 +7,8 @@ using SharedBook.Domain.Users;
 
 namespace SharedBook.Application.Readings;
 
-/// <summary>Un lecteur commence un livre.</summary>
-public sealed record StartReadingCommand(UserId ReaderId, BookId BookId);
+/// <summary>Un lecteur commence un livre, ou ajoute un livre qu'il a déjà lu (avant d'utiliser SharedBook).</summary>
+public sealed record StartReadingCommand(UserId ReaderId, BookId BookId, bool AlreadyRead = false);
 
 // Un cas d'usage = une commande (ce qu'on demande) + un gestionnaire (comment on le fait).
 // Le gestionnaire orchestre : il charge, appelle le Domain qui applique les règles, puis enregistre.
@@ -36,7 +36,10 @@ public sealed class StartReadingHandler(
             ?? throw new NotFoundException("Ce compte n'existe pas.");
 
         // Le livre démarre dans le mode que le lecteur a choisi pour ses nouveaux livres.
-        var reading = Reading.Start(command.ReaderId, command.BookId, timeProvider.GetUtcNow(), reader.DefaultReadingMode);
+        var now = timeProvider.GetUtcNow();
+        var reading = command.AlreadyRead
+            ? Reading.AlreadyRead(command.ReaderId, command.BookId, now, reader.DefaultReadingMode)
+            : Reading.Start(command.ReaderId, command.BookId, now, reader.DefaultReadingMode);
         readings.Add(reading);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

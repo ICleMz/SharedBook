@@ -54,6 +54,19 @@ public sealed class StartReadingHandlerTests
     }
 
     [Fact]
+    public async Task Handle_AlreadyRead_AddsTheBookAsFinished()
+    {
+        var book = _books.Add(Book.Create("Dune", ["Frank Herbert"]));
+        var reader = _users.Add(User.Create("Léa"));
+
+        await _handler.HandleAsync(new StartReadingCommand(reader.Id, book.Id, AlreadyRead: true), Cancellation);
+
+        var reading = Assert.Single(_readings.Items);
+        Assert.True(reading.IsFinished);
+        Assert.Equal(Now, reading.FinishedAt);
+    }
+
+    [Fact]
     public async Task Handle_UnknownBook_ThrowsNotFound()
     {
         var reader = _users.Add(User.Create("Léa"));

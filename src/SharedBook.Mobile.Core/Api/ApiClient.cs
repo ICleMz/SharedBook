@@ -21,7 +21,13 @@ public interface IApiClient
 
     Task<ReadingResponse> GetReadingAsync(Guid bookId, CancellationToken cancellationToken);
 
-    Task StartReadingAsync(Guid bookId, CancellationToken cancellationToken);
+    /// <summary>Commence un livre ; avec <paramref name="alreadyRead"/>, l'ajoute comme déjà lu (terminé, prêt à être noté).</summary>
+    Task StartReadingAsync(Guid bookId, bool alreadyRead, CancellationToken cancellationToken);
+
+    Task RateBookAsync(Guid bookId, int stars, CancellationToken cancellationToken);
+
+    /// <summary>La moyenne publique (anonyme), ma note, et celles de mes amis.</summary>
+    Task<BookRatingsResponse> GetBookRatingsAsync(Guid bookId, CancellationToken cancellationToken);
 
     Task FinishChapterAsync(Guid bookId, int chapter, CancellationToken cancellationToken);
 
@@ -68,8 +74,14 @@ public sealed class ApiClient(HttpClient httpClient) : IApiClient
     public Task<ReadingResponse> GetReadingAsync(Guid bookId, CancellationToken cancellationToken) =>
         GetAsync<ReadingResponse>($"books/{bookId}/reading", cancellationToken);
 
-    public Task StartReadingAsync(Guid bookId, CancellationToken cancellationToken) =>
-        PostAsync($"books/{bookId}/reading", body: null, cancellationToken);
+    public Task StartReadingAsync(Guid bookId, bool alreadyRead, CancellationToken cancellationToken) =>
+        PostAsync($"books/{bookId}/reading", new StartReadingRequest(alreadyRead), cancellationToken);
+
+    public Task RateBookAsync(Guid bookId, int stars, CancellationToken cancellationToken) =>
+        PutAsync($"books/{bookId}/reading/rating", new RateBookRequest(stars), cancellationToken);
+
+    public Task<BookRatingsResponse> GetBookRatingsAsync(Guid bookId, CancellationToken cancellationToken) =>
+        GetAsync<BookRatingsResponse>($"books/{bookId}/ratings", cancellationToken);
 
     public Task FinishChapterAsync(Guid bookId, int chapter, CancellationToken cancellationToken) =>
         PostAsync($"books/{bookId}/reading/finished-chapters", new FinishChapterRequest(chapter), cancellationToken);

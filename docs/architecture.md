@@ -110,7 +110,9 @@ Toutes exigent un utilisateur connecté, sauf la connexion et les contrôles de 
 | `GET /books/search?q=…` | Chercher un livre dans les catalogues publics |
 | `POST /books` | Ajouter un livre par l'ISBN d'une de ses éditions : `{ "isbn": "978-2-07-036002-4" }` (201, ou 200 si l'œuvre était déjà là, dans cette édition ou une autre) |
 | `GET /books/{bookId}` | La fiche d'un livre |
-| `POST /books/{bookId}/reading` | Commencer un livre (201) |
+| `POST /books/{bookId}/reading` | Commencer un livre (201) ; avec `{ "alreadyRead": true }`, l'ajouter comme déjà lu : il est terminé tout de suite, et peut être noté |
+| `PUT /books/{bookId}/reading/rating` | Noter un livre terminé, ou changer sa note : `{ "stars": 4 }` (de 1 à 5 ; 400 si le livre n'est pas terminé) |
+| `GET /books/{bookId}/ratings` | Les notes du livre : la moyenne publique et anonyme (absente sous 3 notes), ma note, et celles de mes amis |
 | `GET /books/{bookId}/reading` | Où j'en suis dans ce livre |
 | `POST /books/{bookId}/reading/finished-chapters` | Terminer un chapitre : `{ "chapter": 4 }` |
 | `POST /books/{bookId}/reading/finish` | Terminer le livre |
@@ -161,6 +163,7 @@ SQL Server, avec Entity Framework Core. Tout le mapping vit dans `SharedBook.Inf
 | Énumérations | Stockées en texte (`Friends` plutôt que `1`) : la base reste lisible, et réordonner les valeurs dans le code ne corrompt rien |
 | Éditions | Une table `BookEditions`, une ligne par ISBN (`varchar(13)`, clé primaire) : une édition n'appartient qu'à un livre. Pour EF Core, les éditions font partie du livre (`OwnsMany`) : elles sont chargées et enregistrées avec lui |
 | Œuvre | `WorkKey`, `varchar(20)`, unique parmi les livres dont l'œuvre est connue |
+| Note | Une colonne `Rating` de la lecture (de 1 à 5, vide sans note). Dans le Domain, c'est un objet valeur ; EF Core le range comme un *type complexe* plutôt qu'avec un convertisseur, pour que la base sache calculer les moyennes elle-même (un `GROUP BY` ne renvoie que le nombre de notes et leur somme). La règle d'affichage (à partir de 3 notes, une décimale) reste dans le Domain |
 | Auteurs d'un livre | Une colonne JSON (`["Albert Camus"]`), gérée nativement par EF Core |
 | Contenu d'une réaction | Une colonne JSON (`{"type":"emotion","emotion":"Shock"}`). EF Core ne sait pas répartir une hiérarchie d'objets valeur sur plusieurs colonnes ; le JSON garde le Domain intact, et SQL Server sait le lire si besoin (pour compter les émotions, par exemple) |
 | Relations | Des clés étrangères sans propriété de navigation (le Domain ne référence que des identifiants), en `Restrict` : rien n'est supprimé en cascade |

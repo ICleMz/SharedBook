@@ -32,8 +32,13 @@
                                         StrokeShape="RoundRectangle 10" Padding="8,2" HorizontalOptions="Start">
                                     <Label Text="Déjà dans SharedBook" Style="{StaticResource Strong}" FontSize="12" TextColor="{StaticResource GreenInk}" />
                                 </Border>
+                                <Label Text="{Binding RatingText}" IsVisible="{Binding HasRating}" Style="{StaticResource Strong}" FontSize="13"
+                                       TextColor="{StaticResource Coral}" />
                                 <Button Text="{Binding ActionText}" FontSize="14" MinimumHeightRequest="40" HorizontalOptions="Start" Margin="0,6,0,0"
                                         Command="{Binding ChooseCommand, Source={RelativeSource AncestorType={x:Type vm:AddBookViewModel}}, x:DataType=vm:AddBookViewModel}"
+                                        CommandParameter="{Binding .}" />
+                                <Button Text="Je l'ai déjà lu" Style="{StaticResource LinkButton}" FontSize="14" HorizontalOptions="Start" Padding="0"
+                                        Command="{Binding ChooseAlreadyReadCommand, Source={RelativeSource AncestorType={x:Type vm:AddBookViewModel}}, x:DataType=vm:AddBookViewModel}"
                                         CommandParameter="{Binding .}" />
                             </VerticalStackLayout>
                         </Grid>
